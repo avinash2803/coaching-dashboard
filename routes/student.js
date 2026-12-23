@@ -13,10 +13,10 @@ router.post("/import", async (req, res) => {
     }
 
     // Optional: clear old records before import
-    await Student.deleteMany({ year: students[0].year });
+    await Student.deleteMany({ ...req.projectFilter, year: students[0].year });
 
     // Insert all students
-    await Student.insertMany(students);
+    await Student.insertMany(students.map((s) => ({ ...s, project: req.projectSlug })));
 
     res.json({ message: "Students imported into MongoDB successfully" });
   } catch (error) {
@@ -26,7 +26,7 @@ router.post("/import", async (req, res) => {
 
 /* CREATE */
 router.post("/", async (req, res) => {
-  const student = await Student.create(req.body);
+  const student = await Student.create({ ...req.body, project: req.projectSlug });
   res.json(student);
 });
 /* READ BY YEAR */
@@ -56,7 +56,7 @@ router.get("/year/:year", async (req, res) => {
     // admin login → return all students for that year
     const { course } = req.query;
 
-let filter = { year };
+let filter = { ...req.projectFilter, year };
 
 if (course) {
   filter.course = course;
@@ -77,8 +77,8 @@ const students = await Student.find(filter).sort({ roll: 1 });
 router.get("/", async (req, res) => {
   const { q } = req.query;
   const filter = q
-    ? { name: { $regex: q, $options: "i" } }
-    : {};
+    ? { $and: [req.projectFilter, { name: { $regex: q, $options: "i" } }] }
+    : req.projectFilter;
 
   const students = await Student.find(filter).sort({ roll: 1 });
   res.json(students);
@@ -97,13 +97,13 @@ router.put("/:id", async (req, res) => {
 /* DELETE */
 router.delete("/:id", async (req, res) => {
 
-  if(!req.session.user || req.session.user.role !== "admin"){
+  if(!req.session.user ||( req.session.user.role !== "admin" && req.session.user.role !== "superadmin")){
     return res.status(403).json({error:"Admin access required"});
   }
 
   try {
 
-    await Student.findByIdAndDelete(req.params.id);
+    await Student.findOneAndDelete({ _id: req.params.id, ...req.projectFilter });
 
     res.json({ success: true });
 
