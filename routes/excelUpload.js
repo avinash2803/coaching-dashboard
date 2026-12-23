@@ -219,7 +219,7 @@ router.post("/upload-tests", upload.single("file"), async (req, res) => {
     */
 
     await Student.updateMany(
-      {
+      { ...req.projectFilter,
         course: {
           $regex: `^${batch.trim()}$`,
           $options: "i"
@@ -236,7 +236,7 @@ router.post("/upload-tests", upload.single("file"), async (req, res) => {
     /* ================= SET ALL STUDENTS AS AB ================= */
 
     await Student.updateMany(
-      {
+      { ...req.projectFilter,
         course: {
           $regex: `^${batch.trim()}$`,
           $options: "i"
@@ -265,7 +265,7 @@ router.post("/upload-tests", upload.single("file"), async (req, res) => {
 
         const cleanBatch = String(batch).trim();
 
-        const student = await Student.findOne({
+        const student = await Student.findOne({ ...req.projectFilter,
           roll,
           year,
           course: {
@@ -405,7 +405,7 @@ console.log("MATCH TRY:", {
   year
 });
 
-const student = await Student.findOne({
+const student = await Student.findOne({ ...req.projectFilter,
   roll: Number(roll),
   year: year,
   course: { $regex: `^${cleanBatch}$`, $options: "i" }
