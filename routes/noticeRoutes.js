@@ -16,7 +16,7 @@ router.post("/add-notice", adminAuth, async (req,res)=>{
 
   try{
 
-    await Notice.create({
+    await Notice.create({ project: req.projectSlug,
   title: req.body.title,
   description: req.body.description,
   link: req.body.link,
@@ -38,7 +38,7 @@ router.post("/add-notice", adminAuth, async (req,res)=>{
 // Manage Notices
 router.get("/manage-notice", adminAuth, async (req,res)=>{
 
-  const notices = await Notice.find()
+  const notices = await Notice.find(req.projectFilter)
   .sort({createdAt:-1});
 
   res.render("admin/manage-notice",{
