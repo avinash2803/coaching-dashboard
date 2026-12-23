@@ -93,6 +93,18 @@
   <% } %>
 </div>
 <% } %>
+<% if (user && (user.role === 'admin' || user.role === 'superadmin') && typeof currentProject !== 'undefined' && currentProject) { %>
+<div style="background:<%= currentProject.slug === 'bhoramdev' ? '#e7f1ff' : (currentProject.slug === 'maniyari' ? '#e8f5e9' : '#fff3e0') %>;border-bottom:1px solid #cbd5e1;padding:6px 12px;text-align:center;font-size:0.85rem;font-weight:600;color:#1e293b;">
+  Saving to: <span style="color:#0d6efd;"><%= currentProject.name %></span>
+  &nbsp;•&nbsp;
+  Year: <span style="color:#0d6efd;"><%= (typeof selectedYear !== 'undefined' && selectedYear) ? selectedYear : '2025-26' %></span>
+  <% if (user.role === 'superadmin') { %>
+    &nbsp;<span style="background:#0d6efd;color:#fff;padding:2px 8px;border-radius:999px;font-size:0.75rem;margin-left:6px;">Super Admin</span>
+  <% } else { %>
+    &nbsp;<span style="background:#64748b;color:#fff;padding:2px 8px;border-radius:999px;font-size:0.75rem;margin-left:6px;">Locked to <%= currentProject.tabLabel %></span>
+  <% } %>
+</div>
+<% } %>
 <!-- Menu Toggle Script -->
 <script>
 function toggleMenu(){
