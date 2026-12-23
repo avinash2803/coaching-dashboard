@@ -1,6 +1,12 @@
 import mongoose from "mongoose";
 
 const StudentSchema = new mongoose.Schema({
+  project: {
+    type: String,
+    enum: ["bhoramdev", "maniyari", "korba"],
+    default: "bhoramdev",
+    index: true
+  },
   roll: Number,
   name: String,
   studentMobile: String,
