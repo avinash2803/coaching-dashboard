@@ -81,7 +81,7 @@ if(req.file){
       row["No. of Classes Executed"]
     ) || 0,
 
-    status: row["Status"] || "",
+    status: row["Status"] || "", project: req.projectSlug,
 
     course,
     year
@@ -90,7 +90,7 @@ if(req.file){
 
   await mongoose.connection
     .collection("syllabus")
-    .deleteMany({ course, year });
+    .deleteMany({ ...req.projectFilter, course, year });
 
   await mongoose.connection
     .collection("syllabus")
@@ -118,12 +118,12 @@ for (const month of months) {
         {
           course,
           year,
-          month
+          month, ...req.projectFilter
         },
 
         {
           $set:{
-            progress
+            progress, project: req.projectSlug
           }
         },
 
@@ -137,11 +137,11 @@ for (const month of months) {
 
 await mongoose.connection.collection("progress").updateOne(
 
-  { course, year },
+  { ...req.projectFilter, course, year },
 
   {
     $set:{
-      progress: latestProgress
+      progress: latestProgress, project: req.projectSlug
     }
   },
 
@@ -160,21 +160,21 @@ router.get("/syllabus", async (req, res) => {
 
   const CGpscData = await mongoose.connection
   .collection("syllabus")
- .find({ course: "CGPSC", year })
+ .find({ ...req.projectFilter, course: "CGPSC", year })
 .sort({ sn: 1 })
 .toArray();
 
 const vyapamData = await mongoose.connection
   .collection("syllabus")
-  .find({ course: "VYAPAM", year })
+  .find({ ...req.projectFilter, course: "VYAPAM", year })
   .sort({ sn: 1 })
   .toArray();
 
 const cg = await mongoose.connection.collection("progress")
-  .findOne({ course: "CGPSC", year });
+  .findOne({ ...req.projectFilter, course: "CGPSC", year });
 
 const vy = await mongoose.connection.collection("progress")
-  .findOne({ course: "VYAPAM", year });
+  .findOne({ ...req.projectFilter, course: "VYAPAM", year });
 
 const cgProgress = cg?.progress || 0;
 const vyapamProgress = vy?.progress || 0;
@@ -198,12 +198,12 @@ router.get("/api/monthly-progress/:year", async (req, res) => {
 
   const cgpsc = await mongoose.connection
     .collection("monthlyprogress")
-    .find({ course: "CGPSC", year })
+    .find({ ...req.projectFilter, course: "CGPSC", year })
     .toArray();
 
   const vyapam = await mongoose.connection
     .collection("monthlyprogress")
-    .find({ course: "VYAPAM", year })
+    .find({ ...req.projectFilter, course: "VYAPAM", year })
     .toArray();
 
   res.json({
