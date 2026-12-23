@@ -42,7 +42,7 @@ const upload = multer({ dest: "uploads/" });
 
 
 app.use(session({
-  secret: "secret-key",
+  secret: process.env.SESSION_SECRET || "secret-key",
   resave: false,
   saveUninitialized: false,
   store: MongoStore.create({
@@ -130,7 +130,7 @@ app.use("/admin", noticeRoutes);
 app.use("/achievement", achievementRoutes);
 app.use("/analytics", analyticsRoutes);
 app.use("/manageanalytics", manageAnalytics);
-app.put("/api/students/:id/tests", async (req, res) => {
+app.put("/api/students/:id/tests", adminAuth, async (req, res) => {
   
   try {
 
@@ -229,7 +229,7 @@ res.render("admin/dashboard");
 app.get("/admin/upload-attendance", adminAuth, (req, res) => {
   res.render("admin/uploadAttendance");
 });
-app.get("/admin/upload-tests", (req, res) => {
+app.get("/admin/upload-tests", adminAuth, (req, res) => {
   res.render("admin/uploadTests");
 });
 app.get("/admin/editstudent-profile", adminAuth, (req, res) => {
@@ -244,20 +244,6 @@ res.render("admin/managesuccess",{stories});
 });
 app.get("/admin/add-success", adminAuth, (req,res)=>{
 res.render("admin/addsuccess");
-});
-
-app.get("/chat-test", (req, res) => {
-    res.render("chattest");
-});
-
-
-app.get("/check-syllabus", async (req, res) => {
-  const data = await mongoose.connection
-    .collection("syllabus")
-    .find()
-    .toArray();
-
-  res.json(data);
 });
 
 /* Start Server */
