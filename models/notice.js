@@ -1,7 +1,12 @@
 import mongoose from "mongoose";
 
 const noticeSchema = new mongoose.Schema({
-
+  project: {
+    type: String,
+    enum: ["bhoramdev", "maniyari", "korba"],
+    default: "bhoramdev",
+    index: true
+  },
   title: String,
 
   description: String,
