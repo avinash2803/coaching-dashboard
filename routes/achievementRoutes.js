@@ -92,7 +92,7 @@ uniqueStudents.add(item.studentId._id.toString());
 // 👉 SHOW ADD FORM
 router.get("/add", async (req, res) => {
   try {
-    const students = await Student.find();
+    const students = await Student.find(req.projectFilter);
 
     console.log("Students count:", students.length);
 
@@ -110,7 +110,7 @@ router.post("/add", async (req, res) => {
   try {
     const { studentId, type, category, year } = req.body;
 
-await Achievement.create({
+await Achievement.create({ project: req.projectSlug,
     studentId: new mongoose.Types.ObjectId(studentId),
     type,
     category,
@@ -135,8 +135,8 @@ router.get("/manage", async (req, res) => {
 
 const rawAchievements =
   year === "all"
-    ? await Achievement.find().populate("studentId").lean()
-    : await Achievement.find({ year }).populate("studentId").lean();
+    ? await Achievement.find(req.projectFilter).populate("studentId").lean()
+    : await Achievement.find({ ...req.projectFilter, year }).populate("studentId").lean();
 
 const studentMap = {};
 
@@ -185,19 +185,19 @@ let stats = {};
 
 if (year === "all") {
 
-    stats = await Dashboardstats.findOne({ year: "2025-26" }).lean() || {};
+    stats = await Dashboardstats.findOne({ ...req.projectFilter, year: "2025-26" }).lean() || {};
 
 } else {
 
-    stats = await Dashboardstats.findOne({ year }).lean() || {};
+    stats = await Dashboardstats.findOne({ ...req.projectFilter, year }).lean() || {};
 
 }
 
 // Count students directly from Student collection
 const totalStudents =
     year === "all"
-        ? await Student.countDocuments({})
-        : await Student.countDocuments({ year });
+        ? await Student.countDocuments(req.projectFilter)
+        : await Student.countDocuments({ ...req.projectFilter, year });
 
 // Make sure stats.students exists
 stats.students = stats.students || {};
@@ -239,9 +239,9 @@ router.post("/admin/save-dashboard-stats", async (req, res) => {
 
 // ✅ SAVE DIRECTLY (same format as frontend)
 await Dashboardstats.findOneAndUpdate(
-  { year },
+  { ...req.projectFilter, year },
   {
-    students: {
+    project: req.projectSlug, students: {
       total: Number(students?.total) || 0,
       boys: Number(students?.boys) || 0,
       girls: Number(students?.girls) || 0
@@ -265,7 +265,7 @@ router.get("/admin/dashboard-stats", async (req, res) => {
   try {
     const { year } = req.query;
 
-    const data = await Dashboardstats.findOne({ year });
+    const data = await Dashboardstats.findOne({ ...req.projectFilter, year });
 
     res.json(data || {});
 
