@@ -130,6 +130,48 @@ router.get("/migrate-to-r2", adminAuth, async (_req, res) => {
   }
 });
 
+/* ---------- One-time Safe Cleanup: Delete GridFS copies ONLY if verified in R2 ---------- */
+router.get("/cleanup-gridfs", adminAuth, async (_req, res) => {
+  if (!gfs) {
+    return res.status(500).json({ error: "GridFS not ready yet" });
+  }
+
+  try {
+    const files = await gfs.find({}).toArray();
+    let deleted = 0;
+    let skippedNotInR2 = 0;
+    const errors = [];
+
+    for (const file of files) {
+      const id = file._id.toString();
+      const key = `photos/${id}.jpg`;
+      try {
+        const inR2 = await existsInR2(key);
+        if (!inR2) {
+          skippedNotInR2++;
+          continue;
+        }
+        await gfs.delete(file._id);
+        deleted++;
+      } catch (err) {
+        errors.push({ id, filename: file.filename, error: err.message });
+      }
+    }
+
+    return res.json({
+      total: files.length,
+      deleted,
+      skippedNotInR2,
+      errorCount: errors.length,
+      errors,
+      note: "Deleted only GridFS files confirmed present in Cloudflare R2."
+    });
+  } catch (err) {
+    console.error("Cleanup error:", err);
+    return res.status(500).json({ error: "Cleanup failed", details: err.message });
+  }
+});
+
 router.get("/:id", async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
