@@ -28,7 +28,7 @@
 
      <% if (user) { %>
 
-    <% if (user.role === 'admin') { %>
+    <% if (user.role === 'admin' || user.role === 'superadmin') { %>
         <a href="/admin/dashboard">Admin Panel</a>
     <% } %>
 
@@ -60,6 +60,9 @@
  <div class="center">
   <div class="program-name">
     <span class="program-full">BALCO Connect Coaching Program</span>
+    <% if (typeof currentProject !== 'undefined' && currentProject) { %>
+      <div class="active-project-subtitle" style="font-size:0.8rem;opacity:0.9;font-weight:500;margin-top:2px;"><%= currentProject.name %></div>
+    <% } %>
   </div>
 </div>
 
@@ -69,6 +72,16 @@
   </div>
 
 </div>   <!-- THIS closes top-bar -->
+<% if (typeof projects !== 'undefined' && projects && projects.length) { %>
+<div class="project-switcher-bar" style="display:flex;justify-content:center;gap:8px;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">
+  <% projects.forEach(function(p) { %>
+    <a href="/<%= p.slug %>"
+       style="text-decoration:none;padding:6px 16px;border-radius:999px;font-size:0.9rem;font-weight:600;border:1px solid <%= (currentProjectSlug === p.slug) ? '#0d6efd' : '#cbd5e1' %>;background:<%= (currentProjectSlug === p.slug) ? '#0d6efd' : '#ffffff' %>;color:<%= (currentProjectSlug === p.slug) ? '#ffffff' : '#1e293b' %>;">
+      <%= p.tabLabel %>
+    </a>
+  <% }); %>
+</div>
+<% } %>
 <!-- Menu Toggle Script -->
 <script>
 function toggleMenu(){
