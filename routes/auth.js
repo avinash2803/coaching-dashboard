@@ -17,6 +17,7 @@ router.post("/login", async (req, res) => {
   req.session.user = {
     id: user._id,
     role: user.role,
+    project: user.role === "superadmin" ? "all" : (user.project || "bhoramdev"),
     studentId: user.studentId
   };
 
