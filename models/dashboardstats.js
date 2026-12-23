@@ -1,7 +1,13 @@
 import mongoose from "mongoose";
 
 const dashboardstatsSchema = new mongoose.Schema({
-  year: { type: String, required: true, unique: true },
+  project: {
+    type: String,
+    enum: ["bhoramdev", "maniyari", "korba"],
+    default: "bhoramdev",
+    index: true
+  },
+  year: { type: String, required: true },
 
   students: {
     total: Number,
@@ -31,5 +37,7 @@ achievementNote: {
 }
 
 }, { timestamps: true });
+
+dashboardstatsSchema.index({ project: 1, year: 1 }, { unique: true });
 
 export default mongoose.model("Dashboardstats", dashboardstatsSchema);
