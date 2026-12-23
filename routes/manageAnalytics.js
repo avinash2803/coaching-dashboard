@@ -18,7 +18,7 @@ router.get(
     try {
 
       const analyticsData =
-      await Analytics.find({});
+      await Analytics.find(req.projectFilter);
 
       res.render(
         "admin/manageanalytics",
@@ -68,11 +68,11 @@ router.post(
 
       await Analytics.findOneAndUpdate(
 
-        { year },
+        { ...req.projectFilter, year },
 
         {
 
-          year,
+          project: req.projectSlug, year,
 
           totalStudents,
 
