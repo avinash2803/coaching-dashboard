@@ -15,8 +15,8 @@ mongoose.connection.once("open", () => {
   gfs = new GridFSBucket(mongoose.connection.db, { bucketName: "photos" });
 });
 
-router.get("/admin/manage-success", adminAuth, async (_req, res) => {
-  const stories = await Success.find();
+router.get("/admin/manage-success", adminAuth, async (req, res) => {
+  const stories = await Success.find(req.projectFilter);
   res.render("admin/managesuccess", { stories });
 });
 
@@ -27,7 +27,7 @@ router.get("/admin/add-success", adminAuth, (_req, res) => {
 router.post("/admin/add-success", adminAuth, upload.single("photo"), async (req, res) => {
   try {
     const { name, title, subtitle, achievement, village, story } = req.body;
-    const newStory = new Success({ name, title, subtitle, achievement, village, story });
+    const newStory = new Success({ project: req.projectSlug, name, title, subtitle, achievement, village, story });
 
     if (req.file) {
       const compressed = await sharp(req.file.buffer)

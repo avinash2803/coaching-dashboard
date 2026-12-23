@@ -19,7 +19,7 @@ router.post("/save-dashboard-stats", async (req, res) => {
       return res.status(400).json({ error: "Year is required" });
     }
 
-    const existing = await Dashboardstats.findOne({ year });
+    const existing = await Dashboardstats.findOne({ ...req.projectFilter, year });
 
     if (existing) {
       // update
@@ -31,7 +31,7 @@ router.post("/save-dashboard-stats", async (req, res) => {
       await existing.save();
     } else {
       // create new
-      await Dashboardstats.create({
+      await Dashboardstats.create({ project: req.projectSlug,
   year,
   students,
   qualified,
@@ -58,7 +58,7 @@ router.get("/dashboard-stats", async (req, res) => {
       return res.status(400).json({ error: "Year is required" });
     }
 
-    const data = await Dashboardstats.findOne({ year });
+    const data = await Dashboardstats.findOne({ ...req.projectFilter, year });
 
     res.json(data || {});
 
