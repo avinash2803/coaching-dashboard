@@ -225,15 +225,15 @@ unique students.
 </div>
 
 <div class="achievement-section-header" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
-  <div>
+  <div style="flex:0 1 320px;min-width:220px;">
     <h2>🏆 Hall of Achievers</h2>
-    <p style="margin-bottom:0;">
+    <p style="margin-bottom:0;font-size:0.85rem;">
       Celebrating students who transformed dedication into success
       through competitive examinations and employment achievements.
     </p>
   </div>
 
-  <div id="achievementFilters" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+  <div id="achievementFilters" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;flex:1 1 420px;">
     <select id="filterAchType" class="form-select form-select-sm" style="width:auto;min-width:130px;">
       <option value="all">All Types</option>
       <option value="qualification">Qualification</option>
@@ -255,7 +255,11 @@ unique students.
     </select>
 
     <button type="button" id="resetAchFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
-    <span id="achCount" style="font-size:0.85rem;font-weight:600;color:#334155;white-space:nowrap;"></span>
+    <div id="achStatsBadges" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;width:100%;">
+      <span id="achCount" style="background:#e2e8f0;color:#1e293b;padding:3px 10px;border-radius:999px;font-size:0.8rem;font-weight:600;white-space:nowrap;"></span>
+      <span id="achQualCount" style="background:#dbeafe;color:#1d4ed8;padding:3px 10px;border-radius:999px;font-size:0.8rem;font-weight:600;white-space:nowrap;"></span>
+      <span id="achEmpCount" style="background:#dcfce7;color:#15803d;padding:3px 10px;border-radius:999px;font-size:0.8rem;font-weight:600;white-space:nowrap;"></span>
+    </div>
   </div>
 </div>
 
@@ -350,6 +354,8 @@ unique students.
   const examEl = document.getElementById("filterAchExam");
   const resetEl = document.getElementById("resetAchFilters");
   const countEl = document.getElementById("achCount");
+  const qualCountEl = document.getElementById("achQualCount");
+  const empCountEl = document.getElementById("achEmpCount");
   const emptyMsg = document.getElementById("noFilteredAchMsg");
 
   if (!typeEl || !cards.length) {
@@ -407,6 +413,8 @@ unique students.
     const examVal = examEl.value;
 
     let visible = 0;
+    let qualTotal = 0;
+    let empTotal = 0;
     cards.forEach((c) => {
       const hasQual = c.dataset.hasQual === "1";
       const hasEmp = c.dataset.hasEmp === "1";
@@ -432,10 +440,24 @@ unique students.
       }
 
       c.style.display = show ? "" : "none";
-      if (show) visible++;
+      if (show) {
+        visible++;
+        const matchedQuals = examVal === "all" ? quals.length : quals.filter((v) => v === examVal).length;
+        const matchedEmps = examVal === "all" ? emps.length : emps.filter((v) => v === examVal).length;
+        if (typeVal === "employment") {
+          empTotal += matchedEmps;
+        } else if (typeVal === "qualification") {
+          qualTotal += matchedQuals;
+        } else {
+          qualTotal += matchedQuals;
+          empTotal += matchedEmps;
+        }
+      }
     });
 
-    if (countEl) countEl.textContent = `Showing ${visible} achiever${visible === 1 ? "" : "s"}`;
+    if (countEl) countEl.textContent = `${visible} Achiever${visible === 1 ? "" : "s"}`;
+    if (qualCountEl) qualCountEl.textContent = `🎯 ${qualTotal} Qualification${qualTotal === 1 ? "" : "s"}`;
+    if (empCountEl) empCountEl.textContent = `💼 ${empTotal} Employment${empTotal === 1 ? "" : "s"}`;
     if (emptyMsg) emptyMsg.style.display = visible === 0 ? "block" : "none";
   }
 
