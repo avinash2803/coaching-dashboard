@@ -37,6 +37,25 @@ export default function projectContext(req, res, next) {
   res.locals.currentProject = req.project;
   res.locals.currentProjectSlug = req.project.slug;
   res.locals.isSuperAdmin = Boolean(user && user.role === "superadmin");
+  const ACADEMIC_YEARS = [
+    { value: "2025-26", label: "2025-26 (Year 1)" },
+    { value: "2026-27", label: "2026-27 (Year 2)" },
+    { value: "2027-28", label: "2027-28 (Year 3)" },
+    { value: "2028-29", label: "2028-29 (Year 4)" },
+    { value: "all", label: "All Years" }
+  ];
+  const VALID_YEARS = ACADEMIC_YEARS.map((y) => y.value);
+  let activeYear = "2025-26";
+  const queryYear = req.query?.year ? String(req.query.year).trim() : "";
+  if (queryYear && VALID_YEARS.includes(queryYear)) {
+    activeYear = queryYear;
+    if (req.session) req.session.activeYear = activeYear;
+  } else if (req.session?.activeYear && VALID_YEARS.includes(req.session.activeYear)) {
+    activeYear = req.session.activeYear;
+  }
+  req.selectedYear = activeYear;
+  res.locals.selectedYear = activeYear;
+  res.locals.academicYears = ACADEMIC_YEARS;
 
   next();
 }

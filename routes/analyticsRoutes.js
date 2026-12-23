@@ -100,7 +100,7 @@ today.getMonth() >= 5
 : `${today.getFullYear() - 1}-${String(today.getFullYear()).slice(-2)}`;
 
 const selectedYear =
-req.query.year || "all";
+req.query.year || req.selectedYear || "2025-26";
 
 
     const attendanceSummary =

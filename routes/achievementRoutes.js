@@ -129,7 +129,7 @@ await Achievement.create({ project: req.projectSlug,
 // 👉 SHOW ALL ACHIEVEMENTS
 router.get("/manage", async (req, res) => {
   try {
-    const year = req.query.year || "2025-26";
+    const year = req.query.year || req.selectedYear || "2025-26";
 
 // ================= ACHIEVEMENTS =================
 

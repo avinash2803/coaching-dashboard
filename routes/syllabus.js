@@ -156,7 +156,7 @@ await mongoose.connection.collection("progress").updateOne(
 
 // ✅ Show syllabus page
 router.get("/syllabus", async (req, res) => {
-  const year = req.query.year || "2025-26";
+  const year = req.selectedYear === "all" ? "2025-26" : req.selectedYear;
 
   const CGpscData = await mongoose.connection
   .collection("syllabus")
