@@ -1,6 +1,12 @@
 import mongoose from "mongoose";
 
 const StaffSchema = new mongoose.Schema({
+  project: {
+    type: String,
+    enum: ["bhoramdev", "maniyari", "korba"],
+    default: "bhoramdev",
+    index: true
+  },
   name: { type: String, required: true, trim: true },
   designation: { type: String, required: true, trim: true },
   department: { type: String, trim: true, default: "" },
