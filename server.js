@@ -33,6 +33,7 @@ import analyticsRoutes from "./routes/analyticsRoutes.js";
 import manageAnalytics from "./routes/manageAnalytics.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import staffRoutes from "./routes/staffRoutes.js";
+import projectContext from "./middleware/projectContext.js";
 
 
 const app = express();
@@ -66,6 +67,7 @@ app.use((req,res,next)=>{
   res.locals.user = req.session.user;
   next();
 });
+app.use(projectContext);
 
 
 app.get("/logout",(req,res)=>{
@@ -158,13 +160,20 @@ app.put("/api/students/:id/tests", async (req, res) => {
 /* Home */
 app.get("/", async (req, res) => {
 
-  const notices = await Notice.find()
+  const notices = await Notice.find(req.projectFilter)
     .sort({ createdAt: -1 });
 
   res.render("index", {
     notices
   });
 
+});
+
+["/bhoramdev", "/maniyari", "/korba"].forEach((routePath) => {
+  app.get(routePath, async (req, res) => {
+    const notices = await Notice.find(req.projectFilter).sort({ createdAt: -1 });
+    res.render("index", { notices });
+  });
 });
 
 app.get("/student", (req,res)=>{
@@ -191,7 +200,7 @@ app.get("/testimonials", (req, res) => {
 });
 app.get("/success", async (req, res) => {
 
-  const stories = await Success.find();
+  const stories = await Success.find(req.projectFilter);
 
   res.render("successstory", { stories });
 
