@@ -113,7 +113,7 @@ req.query.year || "all";
     const vyapamAttendance = vyapamResult.monthlyAverage;
     const averageAttendance = attendanceSummary.overallAverage ?? 0;
 
-const testFilter = {};
+const testFilter = { ...req.projectFilter };
 
 if(
   selectedYear &&
@@ -286,9 +286,9 @@ console.log("selectedYear =", selectedYear);
 console.log("averageAttendance =", averageAttendance);
 
 const result = await Analytics.findOneAndUpdate(
-        { year: selectedYear },
+        { ...req.projectFilter, year: selectedYear },
         {
-            $set: {
+            $set: { project: req.projectSlug,
                 averageAttendance: Number(averageAttendance),
 
                 attendance: {
@@ -307,8 +307,8 @@ console.log("===== UPDATE END =====");
 }
 const achievementFilter =
   selectedYear && selectedYear.toLowerCase() !== "all"
-    ? { year: selectedYear }
-    : {};
+    ? { ...req.projectFilter, year: selectedYear }
+    : req.projectFilter;
 
 const achievementRecords = await Achievement.find(
   achievementFilter
@@ -333,7 +333,7 @@ if(
 ){
 
   const allAnalytics =
-  await Analytics.find();
+  await Analytics.find(req.projectFilter);
 
  analyticsData = {
 
