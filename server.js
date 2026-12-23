@@ -13,8 +13,6 @@ import mongoose from "mongoose";
 import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
-import XLSX from "xlsx";
-import multer from "multer";
 import session from "express-session";        // ✅ ADD THIS
 import MongoStore from "connect-mongo";       // ✅ ADD THIS
 import noticeRoutes from "./routes/noticeRoutes.js";
@@ -22,7 +20,6 @@ import excelUpload from "./routes/excelUpload.js";
 import studentsRoutes from "./routes/student.js";
 import uploadRoutes from "./routes/upload.js"; // ✅ IMPORTANT
 import Student from "./models/student.js";
-import User from "./models/user.js";
 import Success from "./models/success.js";
 import Notice from "./models/notice.js";
 import successRoutes from "./routes/success.js";
@@ -37,7 +34,6 @@ import projectContext from "./middleware/projectContext.js";
 
 
 const app = express();
-const upload = multer({ dest: "uploads/" });
 
 
 
@@ -213,11 +209,6 @@ res.render("login");
 app.get("/health", (req, res) => {
   res.status(200).send("OK");
 });
-app.get("/analytics-test", (req,res)=>{
-
-  res.send("analytics working");
-
-});
 app.get("/ping", (req, res) => {
   res.status(200).end();
 });
@@ -234,16 +225,6 @@ app.get("/admin/upload-tests", adminAuth, (req, res) => {
 });
 app.get("/admin/editstudent-profile", adminAuth, (req, res) => {
   res.render("admin/editstudent-profile");
-});
-app.get("/admin/manage-success", adminAuth, async (req,res)=>{
-
-const stories = await Success.find(req.projectFilter);
-
-res.render("admin/managesuccess",{stories});
-
-});
-app.get("/admin/add-success", adminAuth, (req,res)=>{
-res.render("admin/addsuccess");
 });
 
 /* Start Server */
