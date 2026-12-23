@@ -3,13 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BCCP – Program Overview</title>
+  <title><%= (typeof currentProject !== 'undefined' && currentProject && currentProject.shortName) ? (currentProject.shortName + ' – Program Overview') : 'BCCP – Program Overview' %></title>
 
   <!-- Bootstrap -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="/css/common.css">
 </head>
 <body>
+<!-- TOP BAR -->
+<div class="top-bar">
+
+  <!-- LEFT: Menu -->
+  <div class="left">
 
 <!-- FLOATING MENU -->
 <div class="floating-menu">
@@ -48,12 +53,6 @@
   </div>
 </div>
 
-<!-- TOP BAR -->
-<div class="top-bar">
-
-  <!-- LEFT: Implementing Partners -->
-  <div class="left">
-    <img src="/logos/logo_vidyabhawan.png" alt="Vidya Bhawan Society">
   
   </div>
 
@@ -75,7 +74,7 @@
 <% if (typeof projects !== 'undefined' && projects && projects.length) { %>
 <div class="project-switcher-bar" style="display:flex;justify-content:center;gap:8px;padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">
   <% projects.forEach(function(p) { %>
-    <a href="/<%= p.slug %>"
+    <a href="/<%= p.slug %><%= (typeof selectedYear !== 'undefined' && selectedYear) ? '?year=' + encodeURIComponent(selectedYear) : '' %>"
        style="text-decoration:none;padding:6px 16px;border-radius:999px;font-size:0.9rem;font-weight:600;border:1px solid <%= (currentProjectSlug === p.slug) ? '#0d6efd' : '#cbd5e1' %>;background:<%= (currentProjectSlug === p.slug) ? '#0d6efd' : '#ffffff' %>;color:<%= (currentProjectSlug === p.slug) ? '#ffffff' : '#1e293b' %>;">
       <%= p.tabLabel %>
     </a>
@@ -121,6 +120,8 @@ document.addEventListener("click", function(e){
   const menu = document.querySelector(".menu-dropdown");
   const button = document.querySelector(".menu-btn");
 
+  if(!menu || !button) return;
+
   if(!button.contains(e.target) && !menu.contains(e.target)){
     menu.style.display="none";
   }
@@ -130,6 +131,7 @@ document.addEventListener("click", function(e){
 window.addEventListener("scroll", function () {
 
   const topBar = document.querySelector(".top-bar");
+  if (!topBar) return;
 
   if (window.scrollY > 40) {
     topBar.classList.add("scrolled");

@@ -2,14 +2,22 @@
 
 <link rel="stylesheet" href="/css/index.css?v=999">
 <link rel="stylesheet" href="/css/chatbot.css">
+<%
+  const proj = (typeof currentProject !== 'undefined' && currentProject) ? currentProject : null;
+  const projectName = (proj && proj.name) ? proj.name : "Bhoramdev Vidyapeeth Coaching Project";
+  const projectShortName = (proj && proj.shortName) ? proj.shortName : "Bhoramdev Vidyapeeth";
+  const projectLocation = (proj && proj.location) ? proj.location : "Kawardha";
+  const projectOverview = (proj && proj.overviewText)
+    ? proj.overviewText
+    : `The BALCO Connect ${projectName}, is a transformative educational initiative focused on empowering underprivileged youth, focusing on tribal and rural youth of ${projectLocation} district through quality academic support, expert mentorship, competitive exam preparation, and holistic career guidance. The program strives to create equal learning opportunities while nurturing confidence, discipline, leadership, and aspirations among young learners, preparing them to contribute meaningfully to society and lead the state through public service careers, including various state government services and administrative roles.`;
+  const contactPhone = proj ? proj.contactPhone : "";
+  const contactEmail = proj ? proj.contactEmail : "";
+  const mapUrl = proj ? proj.mapUrl : "";
+%>
 <section class="hero">
 <div class="hero-slide active" style="background-image: url('/logos/hero2.jpg?v=3');"></div>
   <!-- Image 2 -->
   <div class="hero-slide" style="background-image: url('/logos/hero3.jpg');"></div>
-
-  <!-- Image 3 (optional) -->
-  <div class="hero-slide" style="background-image: url('/logos/hero4.jpg');"></div>
-
 
     <div class="hero-content">
       <div class="hero-tag">
@@ -30,8 +38,6 @@ Support Program</h1>
 
 </div>
 <div class="hero-logos">
-  <img src="/logos/logo_vidyabhawan.png" alt="Vidya Bhawan">
-  <img src="/logos/logo_dia.png" alt="Delhi IAS Academy">
 <img src="/logos/logo_vedanta.png" alt="Vedanta">
 </div>
 </div> 
@@ -68,7 +74,7 @@ Support Program</h1>
 
 <div class="stat-card">
 <h3 class="counter" data-target="25">
-  <span class="icon">🏘️</span>
+  <span class="icon">🏘</span>
   <span class="count">0</span>
 </h3>
 <p>Community Outreach</p>
@@ -84,17 +90,8 @@ Support Program</h1>
     </div>
 
     <p>
-  The BALCO Connect Bhoramdeo Vidyapeeth Coaching Program, is a transformative educational
-  initiative focused on empowering underprivileged youth Focusing tribal and
-  rural youth of Kawardha district through quality academic
-  support, expert mentorship, competitive exam preparation,
-  and holistic career guidance. The program strives to create
-  equal learning opportunities while nurturing confidence,
-  discipline, leadership, and aspirations among young learners,
-  preparing them to contribute meaningfully to society and lead
-  the state through public service careers, including various
-  state government services and administrative roles.
-</p>
+      <%= projectOverview %>
+    </p>
 
   </div>
 
@@ -149,7 +146,6 @@ Support Program</h1>
 
 </div>
 
-  </section>
   <!-- ===== MID SECTION ===== -->
 
 <!-- PROGRAM HIGHLIGHTS -->
@@ -168,41 +164,6 @@ Support Program</h1>
     expert mentorship, and access to quality study materials and
     learning resources.
   </p>
-<div class="stats">
-
-  <div class="stat-card">
-    <h3>
-  <span class="icon">🎓</span>
-  <span class="counter">250</span><span>+</span>
-</h3>
-    <p>Aspirants Mentored</p>
-  </div>
-
-  <div class="stat-card">
-    <h3>
-      <span class="icon">🏆</span>
-      <span class="counter">21</span><span>+</span>
-    </h3>
-    <p>Students Selected</p>
-  </div>
-
-  <div class="stat-card">
-    <h3 class="counter">
-      <span class="icon">👨‍🏫</span>
-      <span class="counter">10</span><span>+</span>
-    </h3>
-    <p>Mentors & Faculty</p>
-  </div>
-
-  <div class="stat-card">
-    <h3 class="counter">
-      <span class="icon">🏠</span>
-      <span class="counter">25</span><span>+</span>
-    </h3>
-    <p>Community Outreach</p>
-  </div>
-
-</div>
 
 </section>
 <%- include("partials/notice-section") %>
@@ -219,12 +180,12 @@ Support Program</h1>
   <div class="slider">
     <div class="slide active">
       <div class="image-card">
-        <img src="/images/env1.jpg" alt="">
+        <img src="/images/env1.jpg" alt="Interactive classroom session with students">
         <span class="img-text">Interactive Classroom Sessions</span>
       </div>
 
       <div class="image-card">
-        <img src="/images/env2.jpg" alt="">
+        <img src="/images/env2.jpg" alt="Students collaborating in a learning environment">
         <span class="img-text">Collaborative Learning Environment</span>
       </div>
     </div>
@@ -247,6 +208,7 @@ Support Program</h1>
       📊 View Program Analytics
    </a>
 </div>
+  </div>
 </section>
 
 <section class="info-section">
@@ -254,10 +216,10 @@ Support Program</h1>
 
 <!-- Column 1 -->
 <div class="info-box">
-  <h3>Bhoramdev Vidyapeeth</h3>
+  <h3><%= projectShortName %></h3>
 
 <p>
-Bhoramdev Vidyapeeth is a platform that provides free educational support to underprivileged students and empowers them with opportunities to prepare for government competitive examinations.
+<%= projectShortName %> is a platform that provides free educational support to underprivileged students and empowers them with opportunities to prepare for government competitive examinations.
 </p>
 </div>
 
@@ -305,26 +267,36 @@ Bhoramdev Vidyapeeth is a platform that provides free educational support to und
   <div class="info-box">
   <h3>Contact Us</h3>
 
+  <% if (mapUrl) { %>
   <p>
     📍 
-    <a href="https://maps.app.goo.gl/GFmR1dKkAMgv7jNf7" target="_blank">
-      Bhoramdev Vidyapeeth,
-      Kawardha, Chhattisgarh
+    <a href="<%= mapUrl %>" target="_blank">
+      <%= projectShortName %>,
+      <%= projectLocation %>, Chhattisgarh
     </a>
   </p>
+  <% } else { %>
+  <p>
+    📍 <%= projectShortName %>, <%= projectLocation %>, Chhattisgarh
+  </p>
+  <% } %>
+  <% if (contactPhone) { %>
   <p>
   📞
-  <a href="tel:+919243827757">
-    +91 9243827757
+  <a href="tel:<%= contactPhone.replace(/\s+/g, '') %>">
+    <%= contactPhone %>
   </a>
 </p>
+  <% } %>
 
+  <% if (contactEmail) { %>
 <p>
   📧
-  <a href="mailto:bhoramdev76@gmail.com">
-    bhoramdev76@gmail.com
+  <a href="mailto:<%= contactEmail %>">
+    <%= contactEmail %>
   </a>
 </p>
+  <% } %>
 
   </div>
 </section>
@@ -470,4 +442,3 @@ document.addEventListener("DOMContentLoaded", function () {
 <%- include("partials/chatbot") %>
 
 <%- include("partials/footer") %>
-
