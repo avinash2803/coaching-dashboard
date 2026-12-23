@@ -83,7 +83,7 @@ app.post("/student-login", async (req,res)=>{
 
 const {year,course,roll,dob} = req.body;
 
-const student = await Student.findOne({
+const student = await Student.findOne({ ...req.projectFilter,
 year,
 course,
 roll: Number(roll)
@@ -96,7 +96,7 @@ if(student.dob !== dob){
 return res.json({success:false,message:"Wrong password"});
 }
 
-req.session.user = {
+req.session.user = { project: student.project || "bhoramdev",
 studentId: student._id,
 role: "student"
 };
@@ -237,7 +237,7 @@ app.get("/admin/editstudent-profile", adminAuth, (req, res) => {
 });
 app.get("/admin/manage-success", adminAuth, async (req,res)=>{
 
-const stories = await Success.find();
+const stories = await Success.find(req.projectFilter);
 
 res.render("admin/managesuccess",{stories});
 
