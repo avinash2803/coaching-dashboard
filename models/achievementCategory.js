@@ -1,6 +1,12 @@
 import mongoose from "mongoose";
 
 const achievementCategorySchema = new mongoose.Schema({
+  project: {
+    type: String,
+    enum: ["bhoramdev", "maniyari", "korba"],
+    default: "bhoramdev",
+    index: true
+  },
 
     name: {
         type: String,
