@@ -63,9 +63,9 @@ function renderForm(res, { member = {}, error = "", isEdit = false, formAction =
   });
 }
 
-router.get("/staff", async (_req, res) => {
+router.get("/staff", async (req, res) => {
   try {
-    const staffMembers = await Staff.find({ status: "Active" }).sort({ name: 1 }).lean();
+    const staffMembers = await Staff.find({ ...req.projectFilter, status: "Active" }).sort({ name: 1 }).lean();
     return res.render("staff", { staffMembers });
   } catch (error) {
     console.error("Public staff directory error:", error);
@@ -84,9 +84,9 @@ router.get("/staff/profile/:id", async (req, res) => {
   }
 });
 
-router.get("/admin/manage-staff", adminAuth, async (_req, res) => {
+router.get("/admin/manage-staff", adminAuth, async (req, res) => {
   try {
-    const staffMembers = await Staff.find().sort({ status: 1, name: 1 }).lean();
+    const staffMembers = await Staff.find(req.projectFilter).sort({ status: 1, name: 1 }).lean();
     return res.render("admin/manage-staff", {
       mode: "list", formMode: false, staffMembers, message: "", error: ""
     });
@@ -107,7 +107,7 @@ router.post("/admin/staff", adminAuth, upload.single("photo"), async (req, res) 
       return renderForm(res, { member: { ...data, ...req.body }, error: "Full name and designation are required.", isEdit: false, formAction: "/admin/staff" });
     }
     if (req.file) data.photoUrl = await uploadStaffPhoto(req.file);
-    await Staff.create(data);
+    data.project = req.projectSlug; await Staff.create(data);
     return res.redirect("/admin/manage-staff?message=Staff%20added%20successfully");
   } catch (error) {
     console.error("Create staff error:", error);
