@@ -11,7 +11,6 @@ import {
   existsInR2,
   getPublicR2Url
 } from "../utils/r2.js";
-import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
@@ -76,99 +75,6 @@ router.post("/", upload.single("photo"), async (req, res) => {
   } catch (err) {
     console.error("Upload error:", err);
     res.status(500).json({ error: "Upload failed" });
-  }
-});
-
-/* ---------- One-time Copy-Only Migration: GridFS -> Cloudflare R2 ---------- */
-router.get("/migrate-to-r2", adminAuth, async (_req, res) => {
-  if (!gfs) {
-    return res.status(500).json({ error: "GridFS not ready yet" });
-  }
-
-  try {
-    const files = await gfs.find({}).toArray();
-    let copied = 0;
-    let skipped = 0;
-    const errors = [];
-
-    for (const file of files) {
-      const id = file._id.toString();
-      const key = `photos/${id}.jpg`;
-      try {
-        if (await existsInR2(key)) {
-          skipped++;
-          continue;
-        }
-
-        const chunks = [];
-        await new Promise((resolve, reject) => {
-          const stream = gfs.openDownloadStream(file._id);
-          stream.on("data", (chunk) => chunks.push(chunk));
-          stream.on("error", reject);
-          stream.on("end", resolve);
-        });
-
-        const buffer = Buffer.concat(chunks);
-        await uploadToR2(buffer, key, file.contentType || "image/jpeg");
-        copied++;
-      } catch (err) {
-        errors.push({ id, filename: file.filename, error: err.message });
-      }
-    }
-
-    return res.json({
-      total: files.length,
-      copied,
-      skipped,
-      errorCount: errors.length,
-      errors,
-      note: "Copy-only completed. Nothing was deleted from MongoDB GridFS."
-    });
-  } catch (err) {
-    console.error("Migration error:", err);
-    return res.status(500).json({ error: "Migration failed", details: err.message });
-  }
-});
-
-/* ---------- One-time Safe Cleanup: Delete GridFS copies ONLY if verified in R2 ---------- */
-router.get("/cleanup-gridfs", adminAuth, async (_req, res) => {
-  if (!gfs) {
-    return res.status(500).json({ error: "GridFS not ready yet" });
-  }
-
-  try {
-    const files = await gfs.find({}).toArray();
-    let deleted = 0;
-    let skippedNotInR2 = 0;
-    const errors = [];
-
-    for (const file of files) {
-      const id = file._id.toString();
-      const key = `photos/${id}.jpg`;
-      try {
-        const inR2 = await existsInR2(key);
-        if (!inR2) {
-          skippedNotInR2++;
-          continue;
-        }
-        await gfs.delete(file._id);
-        deleted++;
-      } catch (err) {
-        errors.push({ id, filename: file.filename, error: err.message });
-      }
-    }
-
-    return res.json({
-      total: files.length,
-      deleted,
-      skippedNotInR2,
-      errorCount: errors.length,
-      errors,
-      note: "Deleted only GridFS files confirmed present in Cloudflare R2."
-    });
-  } catch (err) {
-    console.error("Cleanup error:", err);
-    return res.status(500).json({ error: "Cleanup failed", details: err.message });
   }
 });
 
