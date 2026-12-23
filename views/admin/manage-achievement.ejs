@@ -217,22 +217,46 @@ unique students.
 <% }) %>
 
 <div class="achievement-note" style="margin-top:15px;">
-    ℹ️ Some students have secured multiple employment selections.
+    ℹ Some students have secured multiple employment selections.
 </div>
 
   </div>
 
 </div>
 
-<div class="achievement-section-header">
+<div class="achievement-section-header" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
+  <div>
+    <h2>🏆 Hall of Achievers</h2>
+    <p style="margin-bottom:0;">
+      Celebrating students who transformed dedication into success
+      through competitive examinations and employment achievements.
+    </p>
+  </div>
 
-  <h2>🏆 Hall of Achievers</h2>
+  <div id="achievementFilters" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+    <select id="filterAchType" class="form-select form-select-sm" style="width:auto;min-width:130px;">
+      <option value="all">All Types</option>
+      <option value="qualification">Qualification</option>
+      <option value="employment">Employed</option>
+    </select>
 
-  <p>
-    Celebrating students who transformed dedication into success
-    through competitive examinations and employment achievements.
-  </p>
+    <select id="filterAchGender" class="form-select form-select-sm" style="width:auto;min-width:110px;">
+      <option value="all">All Genders</option>
+      <option value="male">Male</option>
+      <option value="female">Female</option>
+    </select>
 
+    <select id="filterAchCategory" class="form-select form-select-sm" style="width:auto;min-width:125px;">
+      <option value="all">All Categories</option>
+    </select>
+
+    <select id="filterAchExam" class="form-select form-select-sm" style="width:auto;min-width:160px;">
+      <option value="all">All Exams / Jobs</option>
+    </select>
+
+    <button type="button" id="resetAchFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
+    <span id="achCount" style="font-size:0.85rem;font-weight:600;color:#334155;white-space:nowrap;"></span>
+  </div>
 </div>
 
 <div class="achievement-content-full">
@@ -244,7 +268,13 @@ unique students.
         <% achievements.forEach(item => { %>
 
           <!-- ✅ WRAPPER (VERY IMPORTANT) -->
- <div class="achievement-card-wrapper">
+ <div class="achievement-card-wrapper"
+     data-gender="<%= (item.studentId?.gender || '').trim().toLowerCase() %>"
+     data-category="<%= (item.studentId?.category || '').trim() %>"
+     data-has-qual="<%= item.qualification && item.qualification.length ? '1' : '0' %>"
+     data-has-emp="<%= item.employment && item.employment.length ? '1' : '0' %>"
+     data-quals='<%= JSON.stringify((item.qualification || []).map(v => String(v).trim()).filter(Boolean)) %>'
+     data-emps='<%= JSON.stringify((item.employment || []).map(v => String(v).trim()).filter(Boolean)) %>'>
 
   <div class="certificate" id="certificate-<%= item._id %>">
 
@@ -310,4 +340,123 @@ unique students.
 
 </div>
 
+<p id="noFilteredAchMsg" style="display:none;text-align:center;color:#64748b;padding:24px 0;font-weight:500;">No achievers match the selected filters.</p>
+<script>
+(function () {
+  const cards = Array.from(document.querySelectorAll(".achievement-card-wrapper"));
+  const typeEl = document.getElementById("filterAchType");
+  const genderEl = document.getElementById("filterAchGender");
+  const categoryEl = document.getElementById("filterAchCategory");
+  const examEl = document.getElementById("filterAchExam");
+  const resetEl = document.getElementById("resetAchFilters");
+  const countEl = document.getElementById("achCount");
+  const emptyMsg = document.getElementById("noFilteredAchMsg");
+
+  if (!typeEl || !cards.length) {
+    if (countEl) countEl.textContent = "Showing 0 achievers";
+    return;
+  }
+
+  const parseList = (raw) => {
+    try { return JSON.parse(raw || "[]"); } catch { return []; }
+  };
+
+  // Populate Category options dynamically
+  const categories = new Set();
+  cards.forEach((c) => {
+    const cat = (c.dataset.category || "").trim();
+    if (cat) categories.add(cat);
+  });
+  Array.from(categories).sort().forEach((cat) => {
+    const opt = document.createElement("option");
+    opt.value = cat.toLowerCase();
+    opt.textContent = cat;
+    categoryEl.appendChild(opt);
+  });
+
+  function populateExams() {
+    const prev = examEl.value;
+    const typeVal = typeEl.value;
+    const items = new Set();
+    cards.forEach((c) => {
+      if (typeVal === "all" || typeVal === "qualification") {
+        parseList(c.dataset.quals).forEach((q) => items.add(q));
+      }
+      if (typeVal === "all" || typeVal === "employment") {
+        parseList(c.dataset.emps).forEach((e) => items.add(e));
+      }
+    });
+    examEl.innerHTML = '<option value="all">All Exams / Jobs</option>';
+    Array.from(items).sort().forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name.toLowerCase();
+      opt.textContent = name;
+      examEl.appendChild(opt);
+    });
+    if (Array.from(examEl.options).some((o) => o.value === prev)) {
+      examEl.value = prev;
+    } else {
+      examEl.value = "all";
+    }
+  }
+
+  function applyFilters() {
+    const typeVal = typeEl.value;
+    const genderVal = genderEl.value;
+    const catVal = categoryEl.value;
+    const examVal = examEl.value;
+
+    let visible = 0;
+    cards.forEach((c) => {
+      const hasQual = c.dataset.hasQual === "1";
+      const hasEmp = c.dataset.hasEmp === "1";
+      const g = (c.dataset.gender || "").toLowerCase();
+      const cat = (c.dataset.category || "").toLowerCase();
+      const quals = parseList(c.dataset.quals).map((v) => v.toLowerCase());
+      const emps = parseList(c.dataset.emps).map((v) => v.toLowerCase());
+
+      let show = true;
+      if (typeVal === "qualification" && !hasQual) show = false;
+      if (typeVal === "employment" && !hasEmp) show = false;
+      if (genderVal !== "all" && g !== genderVal) show = false;
+      if (catVal !== "all" && cat !== catVal) show = false;
+
+      if (examVal !== "all") {
+        if (typeVal === "qualification") {
+          if (!quals.includes(examVal)) show = false;
+        } else if (typeVal === "employment") {
+          if (!emps.includes(examVal)) show = false;
+        } else {
+          if (!quals.includes(examVal) && !emps.includes(examVal)) show = false;
+        }
+      }
+
+      c.style.display = show ? "" : "none";
+      if (show) visible++;
+    });
+
+    if (countEl) countEl.textContent = `Showing ${visible} achiever${visible === 1 ? "" : "s"}`;
+    if (emptyMsg) emptyMsg.style.display = visible === 0 ? "block" : "none";
+  }
+
+  typeEl.addEventListener("change", () => {
+    populateExams();
+    applyFilters();
+  });
+  genderEl.addEventListener("change", applyFilters);
+  categoryEl.addEventListener("change", applyFilters);
+  examEl.addEventListener("change", applyFilters);
+  resetEl.addEventListener("click", () => {
+    typeEl.value = "all";
+    genderEl.value = "all";
+    categoryEl.value = "all";
+    populateExams();
+    examEl.value = "all";
+    applyFilters();
+  });
+
+  populateExams();
+  applyFilters();
+})();
+</script>
 <%- include("../partials/footer") %>
