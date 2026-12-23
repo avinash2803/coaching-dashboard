@@ -84,7 +84,7 @@
     <div style="display:flex;align-items:center;gap:6px;margin-left:12px;">
       <label for="globalYearSelect" style="font-size:0.85rem;font-weight:600;color:#475569;margin:0;">Year:</label>
       <select id="globalYearSelect"
-              onchange="const u=new URL(window.location.href);u.searchParams.set('year',this.value);window.location.href=u.toString();"
+              onchange="try{localStorage.setItem('bvcpYear',this.value);}catch(e){}const u=new URL(window.location.href);u.searchParams.set('year',this.value);window.location.href=u.toString();"
               style="padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;font-size:0.85rem;font-weight:600;color:#1e293b;background:#ffffff;cursor:pointer;">
         <% academicYears.forEach(function(y) { %>
           <option value="<%= y.value %>" <%= (selectedYear === y.value) ? 'selected' : '' %>><%= y.label %></option>
