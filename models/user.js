@@ -8,9 +8,13 @@ password: String,
 
 role: {
 type: String,
-enum: ["admin","student"]
+enum: ["superadmin", "admin","student"]
 },
-
+  project: {
+    type: String,
+    enum: ["bhoramdev", "maniyari", "korba", "all"],
+    default: "bhoramdev"
+  },
 studentId: {
 type: mongoose.Schema.Types.ObjectId,
 ref: "Student"
