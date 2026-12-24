@@ -643,8 +643,7 @@ if (
 
 }).populate("studentId", "name");
 
-    let reply = `🎯 ${exam.name} Qualified Students${examUsedAllYearsFallback ? "
-Academic Year: All Years (No records in " + year + ")" : ""}
+    let reply = `🎯 ${exam.name} Qualified Students${examUsedAllYearsFallback ? "\nAcademic Year: All Years (No records in " + year + ")" : ""}
 ────────────────────
 
 `;
@@ -866,8 +865,7 @@ if (
 
 }).populate("studentId", "name");
 
-    let reply = `💼 ${department.name}${departmentUsedAllYearsFallback ? "
-Academic Year: All Years (No records in " + year + ")" : ""}
+    let reply = `💼 ${department.name}${departmentUsedAllYearsFallback ? "\nAcademic Year: All Years (No records in " + year + ")" : ""}
 ────────────────────
 
 `;
