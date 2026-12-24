@@ -526,6 +526,53 @@ Academic Year : ${year}`
 
 }
 
+/* ===================================================
+   AREA / VILLAGE / RURAL / URBAN
+=================================================== */
+
+if (/\b(village|rural|urban|area)\b/.test(message)) {
+
+    const areaFilter = {
+        ...req.projectFilter,
+        ...(allYears ? {} : { year: selectedYear })
+    };
+
+    const studentsForArea = await Student.find(areaFilter)
+        .select("area")
+        .lean();
+
+    let ruralCount = 0;
+    let urbanCount = 0;
+    let otherCount = 0;
+
+    for (const s of studentsForArea) {
+        const val = String(s?.area || "").trim().toLowerCase();
+        if (val === "rural") {
+            ruralCount++;
+        } else if (val === "urban") {
+            urbanCount++;
+        } else {
+            otherCount++;
+        }
+    }
+
+    const totalAreaStudents = studentsForArea.length;
+    const areaYearLabel = allYears ? "All Academic Years" : selectedYear;
+
+    let areaReply = `🏘️ Area / Village Breakdown\n\n• Total Students : ${totalAreaStudents}\n• Rural : ${ruralCount}\n• Urban : ${urbanCount}`;
+
+    if (otherCount > 0) {
+        areaReply += `\n• Other / Unspecified : ${otherCount}`;
+    }
+
+    areaReply += `\n\nAcademic Year : ${areaYearLabel}`;
+
+    return res.json({
+        reply: areaReply,
+        suggestions: ["📊 Total Enrollment", "📅 Attendance", "🏆 Achievements"]
+    });
+
+}
 
 /* ===================================================
    SELECTION RATE
@@ -1022,6 +1069,216 @@ Classes : ${s.executed}/${s.planned}`
 )
 .join("\n\n");
 
+const systemContext = `
+
+You are the official AI Assistant of the
+Bhoramdev Vidyapeeth Coaching Program (BCCP).
+
+Always answer politely.
+
+The selected academic year is:
+
+${allYears ? "All Academic Years" : year}
+
+Use the selected academic year for the user's question.
+
+If the selected academic year is "All Academic Years",
+use cumulative information only where appropriate.
+
+Do not combine attendance percentages across academic years.
+
+If the user explicitly mentions an academic year,
+answer only for that year.
+
+Never invent data.
+
+Use ONLY the information below.
+
+--------------------------------------------------
+
+PROGRAM INFORMATION
+
+${knowledge}
+
+--------------------------------------------------
+
+ACADEMIC YEAR
+
+${year}
+
+--------------------------------------------------
+
+TOTAL STUDENTS
+
+${analytics.totalStudents || 0}
+
+--------------------------------------------------
+
+ACTIVE STUDENTS
+
+${analytics.activeStudents || 0}
+
+--------------------------------------------------
+
+DROPOUT STUDENTS
+
+${analytics.dropoutStudents || 0}
+
+--------------------------------------------------
+
+QUALIFIED STUDENTS
+
+${analytics.qualifiedStudents || 0}
+
+--------------------------------------------------
+
+ATTENDANCE SUMMARY
+
+Academic Year
+
+${selectedYear}
+
+--------------------------------------------------
+
+Overall Average Attendance
+
+${formatAttendance(attendanceSummary?.overallAverage)}
+
+--------------------------------------------------
+
+CGPSC Average Attendance
+
+${formatAttendance(attendanceSummary?.batches?.CGPSC?.average)}
+
+--------------------------------------------------
+
+VYAPAM Average Attendance
+
+${formatAttendance(attendanceSummary?.batches?.VYAPAM?.average)}
+
+--------------------------------------------------
+
+If the user asks for month-wise attendance, use this data.
+
+CGPSC
+
+${JSON.stringify(attendanceSummary?.batches?.CGPSC?.monthlyAttendance || {})}
+
+VYAPAM
+
+${JSON.stringify(attendanceSummary?.batches?.VYAPAM?.monthlyAttendance || {})}
+
+--------------------------------------------------
+
+SELECTION RATE
+
+${analytics.selectionRate != null ? `${analytics.selectionRate}%` : "Not Available"}
+
+--------------------------------------------------
+
+CGPSC SYLLABUS
+
+${cgpscProgress?.progress || 0}%
+
+--------------------------------------------------
+
+VYAPAM SYLLABUS
+
+${vyapamProgress?.progress || 0}%
+
+--------------------------------------------------
+
+SUBJECT DETAILS
+
+${syllabusSummary}
+
+--------------------------------------------------
+
+Answer ONLY questions related to:
+
+• Students
+
+• Enrollment
+
+• Attendance
+
+• Faculty
+
+• Subjects
+
+• Syllabus
+
+• Achievements
+
+• Qualified Students
+
+• Employment
+
+• Notices
+
+• Library
+
+• Coaching Centre
+
+• BCCP
+
+If information is unavailable simply reply:
+
+"Sorry, this information is currently unavailable."
+
+`;
+
+/* ===================================================
+   GEMINI API FALLBACK (FREE TIER, NATIVE FETCH)
+=================================================== */
+
+if (process.env.GEMINI_API_KEY) {
+
+    try {
+
+        const geminiRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    contents: [
+                        {
+                            role: "user",
+                            parts: [
+                                {
+                                    text: `${systemContext}\n\nUser Question: ${message}`
+                                }
+                            ]
+                        }
+                    ]
+                })
+            }
+        );
+
+        if (geminiRes.ok) {
+            const geminiData = await geminiRes.json();
+            const geminiText =
+                geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+            if (geminiText && geminiText.trim()) {
+                return res.json({
+                    reply: geminiText.trim(),
+                    suggestions: ["📊 Total Enrollment", "📅 Attendance", "🏆 Achievements", "📚 Syllabus"]
+                });
+            }
+        } else {
+            console.warn(`Gemini API fallback returned status ${geminiRes.status}`);
+        }
+
+    } catch (geminiErr) {
+        console.warn("Gemini API fallback error:", geminiErr?.message || geminiErr);
+    }
+
+}
+
 const openaiClient = getOpenAIClient();
 
 if (openaiClient) {
@@ -1285,7 +1542,9 @@ catch (error) {
 
             reply:
 
-"AI service quota exceeded. Please contact the coaching office."
+"I couldn't answer that open-ended question right now, but I can show live program stats instantly! Try asking about:",
+
+            suggestions: ["📊 Total Enrollment", "📅 Attendance", "🏆 Achievements", "💼 Employment", "📚 Syllabus", "👨‍🏫 Faculty", "📢 Notice"]
 
         });
 
