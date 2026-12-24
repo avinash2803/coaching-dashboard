@@ -356,23 +356,40 @@ router.post("/upload-tests", upload.single("file"), async (req, res) => {
 
 /* ================= ATTENDANCE UPLOAD ================= */
 
-router.post("/upload-attendance", upload.single("file"), async (req, res) => {
+router.post("/upload-attendance", adminAuth, upload.single("file"), async (req, res) => {
   try {
-    const batch = String(req.body.batch).trim();
-const totalDays = req.body.totalDays;
-
-    const month = req.body.month.trim();
-    const rawYear = req.body.year;
-    const year = String(rawYear)
-  .split("(")[0]
-  .trim();
-
+    const rawBatch = req.body?.batch;
+    const rawMonth = req.body?.month;
+    const rawYear = req.body?.year;
+    const rawTotalDays = req.body?.totalDays;
 
     if (!req.file) return res.status(400).json({ error: "Excel file missing" });
-    if (!batch) return res.status(400).json({ error: "Batch missing" });
-    if (!month) return res.status(400).json({ error: "Month missing" });
-    if (!totalDays) return res.status(400).json({ error: "Total days missing" });
-    if (!year) return res.status(400).json({ error: "Year missing" });
+
+    if (typeof rawBatch !== "string" || !rawBatch.trim()) {
+      return res.status(400).json({ error: "Batch missing" });
+    }
+    const batch = rawBatch.trim();
+
+    if (typeof rawMonth !== "string" || !rawMonth.trim()) {
+      return res.status(400).json({ error: "Month missing" });
+    }
+    const month = rawMonth.trim();
+
+    if (typeof rawYear !== "string" || !rawYear.trim()) {
+      return res.status(400).json({ error: "Year missing" });
+    }
+    const year = rawYear.split("(")[0].trim();
+    if (!year) {
+      return res.status(400).json({ error: "Year missing" });
+    }
+
+    if (rawTotalDays === undefined || rawTotalDays === null || String(rawTotalDays).trim() === "") {
+      return res.status(400).json({ error: "Total days missing" });
+    }
+    const totalDays = Number(rawTotalDays);
+    if (!Number.isFinite(totalDays) || !Number.isInteger(totalDays) || totalDays < 1 || totalDays > 31) {
+      return res.status(400).json({ error: "Total days must be an integer between 1 and 31" });
+    }
 
     let updated = 0;
     let notFound = [];
@@ -381,66 +398,75 @@ const totalDays = req.body.totalDays;
     const workbook = xlsx.readFile(req.file.path);
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
     const data = xlsx.utils.sheet_to_json(sheet, {
-  range: 2,
-  defval: 0
-});
-
-    fs.unlinkSync(req.file.path);
+      range: 2
+    });
 
     for (const row of data) {
-  try {
+      try {
+        const roll = Number(row["Roll No"]);
+        const rawPresent = row["Present"];
+        const rawAbsent = row["Absent"];
 
-    const roll = Number(row["Roll No"]);
-const present = Number(row["Present"]);
-const absent = Number(row["Absent"]);
+        const isBlank = (v) => v === undefined || v === null || String(v).trim() === "";
+        if (!Number.isFinite(roll) || roll <= 0 || isBlank(rawPresent) || isBlank(rawAbsent)) {
+          errors.push(row);
+          continue;
+        }
 
-    if (!roll || isNaN(present) || isNaN(absent)) {
-      errors.push(row);
-      continue;
-    }
+        const present = Number(rawPresent);
+        const absent = Number(rawAbsent);
 
-    
-      const cleanBatch = String(batch).trim();
-console.log("MATCH TRY:", {
-  roll: Number(roll),
-  batch,
-  year
-});
+        if (!Number.isFinite(present) || !Number.isFinite(absent)) {
+          errors.push(row);
+          continue;
+        }
 
-const student = await Student.findOne({ ...req.projectFilter,
-  roll: Number(roll),
-  year: year,
-  course: { $regex: `^${escapeRegex(cleanBatch)}$`, $options: "i" }
-});
+        if (present < 0 || absent < 0 || present > totalDays) {
+          errors.push(row);
+          continue;
+        }
+
+        const cleanBatch = String(batch).trim();
+        console.log("MATCH TRY:", {
+          roll: Number(roll),
+          batch,
+          year
+        });
+
+        const student = await Student.findOne({
+          ...req.projectFilter,
+          roll: Number(roll),
+          year: year,
+          status: "Active",
+          course: { $regex: `^${escapeRegex(cleanBatch)}$`, $options: "i" }
+        });
 
         if (!student) {
-  console.log("NOT FOUND:", {
-    roll: Number(roll),
-    batch,
-    year
-  });
-  notFound.push(roll);
-  continue;   // 🔥 VERY IMPORTANT
-}
-
-        const percentage = ((present / totalDays) * 100).toFixed(2);
+          console.log("NOT FOUND:", {
+            roll: Number(roll),
+            batch,
+            year
+          });
+          notFound.push(roll);
+          continue;   // 🔥 VERY IMPORTANT
+        }
 
         student.attendance = student.attendance || {};
 
-student.attendance[month] = {
-  total: Number(totalDays),
-  present,
-  absent
-};
-student.markModified("attendance");
-          await student.save();
-         console.log("SAVED:", {
-  roll,
-  batch: student.course,
-  year: student.year,
-  month,
-  data: student.attendance[month]
-});
+        student.attendance[month] = {
+          total: totalDays,
+          present,
+          absent
+        };
+        student.markModified("attendance");
+        await student.save();
+        console.log("SAVED:", {
+          roll,
+          batch: student.course,
+          year: student.year,
+          month,
+          data: student.attendance[month]
+        });
 
         updated++;
 
@@ -459,6 +485,10 @@ student.markModified("attendance");
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Upload failed" });
+  } finally {
+    if (req.file && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
   }
 });
 
