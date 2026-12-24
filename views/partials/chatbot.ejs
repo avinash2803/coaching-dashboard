@@ -553,6 +553,8 @@ async function sendMessage() {
 
     if (!text) return;
 
+    const sendBtn = document.getElementById("sendBtn");
+    if (sendBtn && sendBtn.disabled) return;
 
     /* ===================================================
        CHECK IF USER SELECTED AN ACADEMIC YEAR
@@ -568,29 +570,15 @@ async function sendMessage() {
 
     }
 
-
     addUserMessage(text);
 
     message.value = "";
 
+    if (sendBtn) sendBtn.disabled = true;
 
     try {
 
         showTyping();
-
-
-        /*
-           Send selected academic year along with
-           every question.
-
-           Example:
-
-           User types:
-           Enrollment
-
-           Backend receives:
-           Enrollment 2025-26
-        */
 
         let requestText = text;
 
@@ -604,7 +592,6 @@ async function sendMessage() {
 
         }
 
-
         const res = await fetch("/api/chat", {
 
             method: "POST",
@@ -614,28 +601,41 @@ async function sendMessage() {
             },
 
             body: JSON.stringify({
-
                 message: requestText
-
             })
 
         });
 
+        if (!res.ok) {
+            let errorMessage = `❌ Something went wrong (HTTP ${res.status}). Please try again.`;
+            try {
+                const errData = await res.json();
+                if (errData && errData.reply) {
+                    errorMessage = errData.reply;
+                }
+            } catch (parseErr) {
+                // Non-JSON error response; keep friendly fallback message
+            }
+            hideTyping();
+            addBotMessage(errorMessage);
+            return;
+        }
 
-        const data = await res.json();
-
+        let data = null;
+        try {
+            data = await res.json();
+        } catch (parseErr) {
+            hideTyping();
+            addBotMessage("❌ Received an invalid response from the server.");
+            return;
+        }
 
         hideTyping();
 
-
         addBotMessage(
-
-            data.reply,
-
-            data.suggestions || []
-
+            data && data.reply,
+            data && Array.isArray(data.suggestions) ? data.suggestions : []
         );
-
 
     } catch (err) {
 
@@ -644,6 +644,10 @@ async function sendMessage() {
         addBotMessage(
             "❌ Unable to connect to AI."
         );
+
+    } finally {
+
+        if (sendBtn) sendBtn.disabled = false;
 
     }
 
@@ -657,48 +661,39 @@ function addUserMessage(text) {
 }
 
 function addBotMessage(reply, suggestions = []) {
+    const bubble = document.createElement("div");
+    bubble.className = "bot-message";
 
-    let html = `
-        <div class="bot-message">
-            ${String(reply ?? "").replace(/\n/g, "<br>")}
-    `;
+    const lines = String(reply ?? "").split("\n");
+    lines.forEach((line, index) => {
+        if (index > 0) {
+            bubble.appendChild(document.createElement("br"));
+        }
+        bubble.appendChild(document.createTextNode(line));
+    });
 
-    if (suggestions.length) {
+    const validSuggestions = Array.isArray(suggestions)
+        ? suggestions.filter(item => item && !String(item).includes("null"))
+        : [];
 
-        html += `
-            <div class="chat-suggestions">
-        `;
+    if (validSuggestions.length) {
+        const suggestionsContainer = document.createElement("div");
+        suggestionsContainer.className = "chat-suggestions";
 
-        suggestions
-            .filter(item => item && !String(item).includes("null"))
-            .forEach(item => {
+        validSuggestions.forEach(item => {
+            const label = String(item);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "chat-chip";
+            btn.textContent = label;
+            btn.addEventListener("click", () => sendQuick(label));
+            suggestionsContainer.appendChild(btn);
+        });
 
-                const safeItem = String(item)
-                    .replace(/\\/g, "\\\\")
-                    .replace(/'/g, "\\'");
-
-                html += `
-                    <button
-                        type="button"
-                        class="chat-chip"
-                        onclick="sendQuick('${safeItem}')">
-                        ${item}
-                    </button>
-                `;
-
-            });
-
-        html += `
-            </div>
-        `;
+        bubble.appendChild(suggestionsContainer);
     }
 
-    html += `
-        </div>
-    `;
-
-    messages.insertAdjacentHTML("beforeend", html);
-
+    messages.appendChild(bubble);
     scrollBottom();
 }
 
