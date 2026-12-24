@@ -19,7 +19,7 @@ router.post("/upload-tests", upload.single("file"), async (req, res) => {
     /* ================= NORMALIZE TEST TYPE ================= */
 
     if (testType === "Class Test") testType = "classTests";
-    if (testType === "Mock Exam") testType = "mockTests"; const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\]/g, "\$&"); if (testType !== "classTests" && testType !== "mockTests") { return res.status(400).json({ error: "Invalid test type" }); } if (testName && (testName.includes(".") || testName.includes("$"))) { return res.status(400).json({ error: "Test name cannot contain '.' or '$'" }); }
+    if (testType === "Mock Exam") testType = "mockTests";if (testType === "Mains Test" || testType === "Mains Exam") testType = "mainsTests";  const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); if (testType !== "classTests" && testType !== "mockTests" && testType !== "mainsTests") { return res.status(400).json({ error: "Invalid test type" }); } if (testName && (testName.includes(".") || testName.includes("$"))) { return res.status(400).json({ error: "Test name cannot contain '.' or '$'" }); }
 
     /* ================= BASIC VALIDATION ================= */
 
