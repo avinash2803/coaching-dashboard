@@ -153,7 +153,7 @@ function generateTestAnalytics(
           subject:
           testData.subject || "-",
 
-          appeared: 0,
+          appeared: 0, totalPercent: 0,
 
           above60: 0,
 
@@ -197,10 +197,10 @@ const calculatedPercentage =
 fullMarks > 0
 ? (score / fullMarks) * 100
 : 0;
-if(score >= 0){
+if(score >= 0 && fullMarks > 0){
 
   testMap[displayKey]
-  .appeared++;
+  .appeared++; testMap[displayKey].totalPercent += calculatedPercentage;
 
   if(calculatedPercentage >= 60){
 
@@ -225,9 +225,9 @@ if(score >= 0){
     });
   });
 
-  return Object.values(testMap).map(item => ({
+  return Object.values(testMap).map(({ totalPercent, ...item }) => ({
     ...item,
-    topScore: item.topScore >= 0 ? item.topScore : 0
+    avgPercent: item.appeared > 0 ? Number((totalPercent / item.appeared).toFixed(1)) : 0, topScore: item.topScore >= 0 ? item.topScore : 0
   }));
 }
 
