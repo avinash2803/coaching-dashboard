@@ -165,6 +165,10 @@ try {
     const message = typeof req.body?.message === "string"
         ? req.body.message.trim().toLowerCase()
         : "";
+
+    const normalizeMatch = (s) =>
+        String(s || "").toLowerCase().replace(/[-_()/]+/g, " ").replace(/\s+/g, " ").trim();
+    const normalizedMessage = normalizeMatch(message);
     /* ===================================================
    ACADEMIC YEAR SELECTION
 =================================================== */
@@ -599,7 +603,7 @@ Academic Year : ${year}`
 =================================================== */
 
 const exam = qualificationSummary.exams.find(e =>
-    (e.name || "").trim() && message.includes((e.name || "").trim().toLowerCase())
+    (() => { const normExam = normalizeMatch(e.name); return normExam && (normalizedMessage.includes(normExam) || (normExam.split(" ").length > 1 && normExam.includes(normalizedMessage) && normalizedMessage.length >= 3)); })()
 );
 
 if (
@@ -812,7 +816,7 @@ ${latest.title || latest.notice || latest.message}`
 =================================================== */
 
 const department = employmentSummary.departments.find(dep =>
-    (dep.name || "").trim() && message.includes((dep.name || "").trim().toLowerCase())
+    (() => { const normDep = normalizeMatch(dep.name); return normDep && (normalizedMessage.includes(normDep) || (normDep.split(" ").length > 1 && normDep.includes(normalizedMessage) && normalizedMessage.length >= 3)); })()
 );
 
 if (
