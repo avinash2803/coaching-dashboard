@@ -13,7 +13,7 @@ function avgAttendanceFor(student){
 // test percentage: (score / fullMarks)*100, clamp at 0 if fullMarks missing
 function percentOfTest(test){
   const fm = Number(test.fullMarks) || 0;
-  const sc = Number(test.score) || 0;
+  const raw = typeof test.score === "string" ? test.score.trim() : test.score; if (raw === "" || raw === null || raw === undefined || String(raw).toUpperCase() === "AB") return null; const sc = Number(raw); if (Number.isNaN(sc)) return null;
 
   if(!fm) return 0;
 
@@ -31,9 +31,9 @@ function avgTestPercentFor(student){
   tests.forEach(t => {
 
     // ❌ skip absent
-    if(t.score === "AB") return;
+    const raw = typeof t.score === "string" ? t.score.trim() : t.score; if (raw === "" || raw === null || raw === undefined || String(raw).toUpperCase() === "AB") return;
 
-    const score = Number(t.score) || 0;
+    const score = Number(raw); if (Number.isNaN(score)) return;
     const full = Number(t.fullMarks) || 0;
 
     // ❌ skip invalid full marks
@@ -346,8 +346,7 @@ if(remarksEl){
           drawMiniChart(idx, student);
 
 
-    // draw mini chart
-    drawMiniChart(idx, student);
+
 
   }, 10);
 
@@ -578,7 +577,7 @@ if(!keys.length){
           <th>Rank</th>
         </tr>
       </thead>
-      <tbody id="testsBody"></tbody>
+      <tbody></tbody>
     </table>
   `;
 }
@@ -609,8 +608,8 @@ if(score !== "AB"){
 
           return `
             <tr>
-              <td>${k}</td>
-              <td>${t.subject || ""}</td>
+              <td>${escapeHtml(k)}</td>
+              <td>${escapeHtml(t.subject || "")}</td>
 <td>${full}</td>
 <td>${score === "AB" ? "AB" : Number(score).toFixed(2)}</td>
 <td>${pct === "AB" ? "AB" : pct + "%"}</td>
@@ -673,7 +672,7 @@ function drawMiniChart(idx, student){
 
     // create square layout
     const wrapper = canvas.parentElement;
-    wrapper.innerHTML = `
+    canvas.style.display = 'none'; let chartHost = document.getElementById(`miniChartWrap-${idx}`); if (!chartHost) { chartHost = document.createElement('div'); chartHost.id = `miniChartWrap-${idx}`; canvas.insertAdjacentElement('afterend', chartHost); } chartHost.innerHTML = `
       <div class="d-flex flex-wrap justify-content-center align-items-center" style="gap:14px;">
         <div class="text-center" style="width:250px;height:250px;">
           <div class="label-sm mb-1" style="font-size:0.85rem;">Attendance %</div>
@@ -771,8 +770,8 @@ const testPercents = tests.map(t => percentOfTest(t));
     }
 
     // update badges
-    document.getElementById(`miniAtt-${idx}`).textContent = avgAttendanceFor(student) + '%';
-    document.getElementById(`miniTest-${idx}`).textContent = avgTestPercentFor(student) + '%';
+    const miniAttEl = document.getElementById(`miniAtt-${idx}`); if (miniAttEl) miniAttEl.textContent = avgAttendanceFor(student) + '%';
+    const miniTestEl = document.getElementById(`miniTest-${idx}`); if (miniTestEl) miniTestEl.textContent = avgTestPercentFor(student) + '%';
   }, 50);
 }
 

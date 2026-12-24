@@ -19,7 +19,7 @@ router.post("/upload-tests", upload.single("file"), async (req, res) => {
     /* ================= NORMALIZE TEST TYPE ================= */
 
     if (testType === "Class Test") testType = "classTests";
-    if (testType === "Mock Exam") testType = "mockTests";
+    if (testType === "Mock Exam") testType = "mockTests"; const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\]/g, "\$&"); if (testType !== "classTests" && testType !== "mockTests") { return res.status(400).json({ error: "Invalid test type" }); } if (testName && (testName.includes(".") || testName.includes("$"))) { return res.status(400).json({ error: "Test name cannot contain '.' or '$'" }); }
 
     /* ================= BASIC VALIDATION ================= */
 
@@ -105,7 +105,7 @@ router.post("/upload-tests", upload.single("file"), async (req, res) => {
         const row = data[i];
 
         const roll = Number(row[1]);   // Column B = Roll No.
-        const score = Number(row[5]);  // Column F = Obtained Marks
+        const rawScore = row[5]; if (rawScore === "" || rawScore === null || rawScore === undefined || String(rawScore).trim() === "") { continue; } const score = Number(rawScore);  // Column F = Obtained Marks
 
         // Ignore completely blank rows
         if (row.every(cell => String(cell).trim() === "")) {
@@ -221,7 +221,7 @@ router.post("/upload-tests", upload.single("file"), async (req, res) => {
     await Student.updateMany(
       { ...req.projectFilter,
         course: {
-          $regex: `^${batch.trim()}$`,
+          $regex: `^${escapeRegex(batch.trim())}$`,
           $options: "i"
         },
         year
@@ -238,10 +238,10 @@ router.post("/upload-tests", upload.single("file"), async (req, res) => {
     await Student.updateMany(
       { ...req.projectFilter,
         course: {
-          $regex: `^${batch.trim()}$`,
+          $regex: `^${escapeRegex(batch.trim())}$`,
           $options: "i"
         },
-        year
+        year, status: "Active"
       },
       {
         $set: {
@@ -269,7 +269,7 @@ router.post("/upload-tests", upload.single("file"), async (req, res) => {
           roll,
           year,
           course: {
-            $regex: `^${cleanBatch}$`,
+            $regex: `^${escapeRegex(cleanBatch)}$`,
             $options: "i"
           }
         });
@@ -408,7 +408,7 @@ console.log("MATCH TRY:", {
 const student = await Student.findOne({ ...req.projectFilter,
   roll: Number(roll),
   year: year,
-  course: { $regex: `^${cleanBatch}$`, $options: "i" }
+  course: { $regex: `^${escapeRegex(cleanBatch)}$`, $options: "i" }
 });
 
         if (!student) {
