@@ -50,7 +50,7 @@ router.post("/admin/add-success", adminAuth, upload.single("photo"), async (req,
 
 router.get("/admin/edit-success/:id", adminAuth, async (req, res) => {
   try {
-    const story = await Success.findById(req.params.id);
+    const story = await Success.findOne({ _id: req.params.id, ...req.projectFilter });
     if (!story) return res.redirect("/admin/manage-success");
     res.render("admin/edit-success", { story });
   } catch (err) {
@@ -62,7 +62,8 @@ router.get("/admin/edit-success/:id", adminAuth, async (req, res) => {
 router.post("/admin/update-success/:id", adminAuth, upload.single("photo"), async (req, res) => {
   try {
     const { name, title, subtitle, achievement, village, story } = req.body;
-    const success = await Success.findById(req.params.id);
+    const success = await Success.findOne({ _id: req.params.id, ...req.projectFilter });
+    if (!success) return res.redirect("/admin/manage-success");
 
     success.name = name;
     success.title = title;
@@ -71,16 +72,8 @@ router.post("/admin/update-success/:id", adminAuth, upload.single("photo"), asyn
     success.village = village;
     success.story = story;
 
+    const oldPhotoId = success.photoId;
     if (req.file) {
-      if (success.photoId) {
-        await deleteFromR2(`photos/${success.photoId.toString()}.jpg`);
-        if (gfs) {
-          try {
-            await gfs.delete(new mongoose.Types.ObjectId(success.photoId));
-          } catch {}
-        }
-      }
-
       const compressed = await sharp(req.file.buffer)
         .resize(800, 800, { fit: "inside", withoutEnlargement: true })
         .jpeg({ quality: 75 })
@@ -92,6 +85,40 @@ router.post("/admin/update-success/:id", adminAuth, upload.single("photo"), asyn
     }
 
     await success.save();
+
+    if (req.file && oldPhotoId) {
+      try {
+        await deleteFromR2(`photos/${oldPhotoId.toString()}.jpg`);
+        if (gfs) {
+          await gfs.delete(new mongoose.Types.ObjectId(oldPhotoId));
+        }
+      } catch {}
+    }
+
+    res.redirect("/admin/manage-success");
+  } catch (err) {
+    console.error(err);
+    res.redirect("/admin/manage-success");
+  }
+});
+
+router.post("/admin/delete-success/:id", adminAuth, async (req, res) => {
+  try {
+    const success = await Success.findOne({ _id: req.params.id, ...req.projectFilter });
+    if (!success) return res.redirect("/admin/manage-success");
+
+    if (success.photoId) {
+      try {
+        await deleteFromR2(`photos/${success.photoId.toString()}.jpg`);
+        if (gfs) {
+          await gfs.delete(new mongoose.Types.ObjectId(success.photoId));
+        }
+      } catch (err) {
+        console.error("Failed to delete success photo:", err);
+      }
+    }
+
+    await Success.findOneAndDelete({ _id: req.params.id, ...req.projectFilter });
     res.redirect("/admin/manage-success");
   } catch (err) {
     console.error(err);
