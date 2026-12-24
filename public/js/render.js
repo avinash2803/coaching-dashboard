@@ -1,12 +1,12 @@
 
-function calcAttendancePercent(m){ const p=Number(m.present)||0, t=Number(m.total)||0; return t? +((p/t)*100).toFixed(2) : 0; }
-function avgAttendanceFor(student){
-  const months = Object.values(student.attendance || {})
-    .filter(m => Number(m.total) > 0);   // ignore empty months
+function calcAttendancePercent(m){ if (!m || typeof m !== 'object' || !(Number(m.total) > 0)) return 0; const p=Number(m.present)||0, t=Number(m.total)||0; return t? +((p/t)*100).toFixed(2) : 0; }
+const ATTENDANCE_MONTH_ORDER = ["June","July","August","September","October","November","December","January","February","March","April","May"]; function parseAdmissionDate(v){ if(!v) return null; if(v instanceof Date) return Number.isNaN(v.getTime())?null:v; const s=String(v).trim(); if(!s) return null; let m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/); if(m){ const d=+m[1], mo=+m[2], y=+m[3], dt=new Date(y,mo-1,d); return (!Number.isNaN(dt.getTime())&&dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d)?dt:null; } m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/); if(m){ const y=+m[1], mo=+m[2], d=+m[3], dt=new Date(y,mo-1,d); return (!Number.isNaN(dt.getTime())&&dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d)?dt:null; } const dt=new Date(s); return Number.isNaN(dt.getTime())?null:dt; } function isMonthBeforeAdmission(monthKey, admissionDate, academicYear){ const adm=parseAdmissionDate(admissionDate); if(!adm||!monthKey) return false; const mn=["January","February","March","April","May","June","July","August","September","October","November","December"]; const mi=mn.findIndex(n=>n.toLowerCase()===String(monthKey).trim().toLowerCase()); if(mi===-1) return false; const ay=String(academicYear||"").trim().match(/^(\d{4})/); const startYear=ay?+ay[1]:(adm.getMonth()>=5?adm.getFullYear():adm.getFullYear()-1); const monthYear=mi>=5?startYear:startYear+1; return (monthYear<adm.getFullYear())||(monthYear===adm.getFullYear()&&mi<adm.getMonth()); } function avgAttendanceFor(student){ if(!student||typeof student!=='object') return null;
+  const months = Object.entries(student.attendance || {})
+    .filter(([monthKey, m]) => m && typeof m === 'object' && Number(m.total) > 0 && !isMonthBeforeAdmission(monthKey, student.admissionDate, student.academicYear || window.currentAcademicYear || window.selectedYear));
 
-  if(!months.length) return 0;
+  if(!months.length) return null;
 
-  const vals = months.map(m => calcAttendancePercent(m));
+  const vals = months.map(([, m]) => calcAttendancePercent(m));
   return +( (vals.reduce((a,b)=>a+b,0) / vals.length).toFixed(2) );
 }
 
@@ -129,7 +129,7 @@ if (sort === "name") {
 }
 
 if (sort === "attendance") {
-  list.sort((a,b) => avgAttendanceFor(b) - avgAttendanceFor(a));
+  list.sort((a,b) => (avgAttendanceFor(b) ?? -1) - (avgAttendanceFor(a) ?? -1));
 }
 
 if (sort === "score") {
@@ -263,7 +263,7 @@ ${renderTestsHtml(student.mockTests)}
             <div class="label-sm mb-2">Mini Chart (Attendance % vs Test %)</div>
             <canvas id="miniChart-${idx}" class="mini-chart"></canvas>
             <div class="mt-2">
-              <span class="badge bg-light text-dark badge-small">Att: <strong id="miniAtt-${idx}">${avgAttendanceFor(student)}%</strong></span>
+              <span class="badge bg-light text-dark badge-small">Att: <strong id="miniAtt-${idx}">${avgAttendanceFor(student) === null ? '–' : avgAttendanceFor(student) + '%'}</strong></span>
               <span class="badge bg-light text-dark badge-small">Test %: <strong id="miniTest-${idx}">${avgTestPercentFor(student) === null ? '–' : avgTestPercentFor(student) + '%'}</strong></span>
             </div>
           </div>
@@ -342,7 +342,7 @@ if(remarksEl){
  
           // update mini summary numbers (not persisted until Save, but reflect immediately)
           const miniAttEl = document.getElementById(`miniAtt-${idx}`);
-          if(miniAttEl) miniAttEl.textContent = avgAttendanceFor(student) + '%';
+          if(miniAttEl) { const avg = avgAttendanceFor(student); miniAttEl.textContent = avg === null ? '–' : avg + '%'; }
           // refresh mini chart
           drawMiniChart(idx, student);
 
@@ -422,7 +422,7 @@ function renderProfileViewHtml(s){
 
 </div>
       
-      <div class="col-md-4"><div class="label-sm">Avg Attendance</div><div>${avgAttendanceFor(s)}%</div></div>
+      <div class="col-md-4"><div class="label-sm">Avg Attendance</div><div>${avgAttendanceFor(s) === null ? '–' : avgAttendanceFor(s) + '%'}</div></div>
       <div class="col-md-4"><div class="label-sm">Avg Test %</div><div>${avgTestPercentFor(s) === null ? '–' : avgTestPercentFor(s) + '%'}</div></div>
     </div>
   `;
@@ -625,19 +625,19 @@ if(score !== "AB"){
 /* ---------- Dashboard rendering ---------- */
 function renderDashboard(){
   // Average attendance across students (include students with months; if a student has no months, treat as 0)
-  const list = window.students || []; const attVals = list.map(s => avgAttendanceFor(s));
-  const avgAtt = attVals.length ? +(attVals.reduce((a,b)=>a+b,0)/attVals.length).toFixed(2) : 0;
+  const list = window.students || []; const attVals = list.map(s => avgAttendanceFor(s)).filter(v => v !== null);
+  const avgAtt = attVals.length ? +(attVals.reduce((a,b)=>a+b,0)/attVals.length).toFixed(2) : null;
   // Average test percent: average of students' avgTestPercentFor (ignore students with 0 tests? we'll include only students with >=1 test)
   const studentsWithTests = list.filter(
   s => avgTestPercentFor(s) !== null
 );
   const avgTest = studentsWithTests.length ? +(studentsWithTests.reduce((a,s)=>a + avgTestPercentFor(s), 0) / studentsWithTests.length).toFixed(2) : 0;
-  document.getElementById('avgAttendanceChip').textContent = avgAtt + '%';
+  const avgAttChip = document.getElementById('avgAttendanceChip'); if (avgAttChip) avgAttChip.textContent = avgAtt === null ? '–' : avgAtt + '%';
   document.getElementById('avgScoreChip').textContent = avgTest + '%';
 
   // Attendance chart: list student names and their avg attendance
   const labels = list.map(s => `${s.name} (R:${s.roll})`);
-  const attData = list.map(s => avgAttendanceFor(s));
+  const attData = list.map(s => avgAttendanceFor(s) ?? 0);
   const testData = list.map(s => avgTestPercentFor(s) ?? 0);
 
   const ac = document.getElementById('attendanceChart')?.getContext?.('2d');
@@ -687,9 +687,9 @@ function drawMiniChart(idx, student){
     `;
 
     // ---- Attendance Chart ----
-    const months = Object.keys(student.attendance || {}).sort((a,b) => new Date(a) - new Date(b));
+    const monthOrder = ["June","July","August","September","October","November","December","January","February","March","April","May"]; const months = Object.keys(student.attendance || {}).sort((a,b) => monthOrder.indexOf(a) - monthOrder.indexOf(b));
     const attPercents = months.map(m => calcAttendancePercent(student.attendance[m]));
-    const ctxA = document.getElementById(`miniChartA-${idx}`).getContext('2d');
+    const ctxA = document.getElementById(`miniChartA-${idx}`)?.getContext('2d');
     if(ctxA){
       canvas._chart1 = new Chart(ctxA, {
         type: 'line',
@@ -772,7 +772,7 @@ const testPercents = tests.map(t => percentOfTest(t));
     }
 
     // update badges
-    const miniAttEl = document.getElementById(`miniAtt-${idx}`); if (miniAttEl) miniAttEl.textContent = avgAttendanceFor(student) + '%';
+    const miniAttEl = document.getElementById(`miniAtt-${idx}`); if (miniAttEl) { const avg = avgAttendanceFor(student); miniAttEl.textContent = avg === null ? '–' : avg + '%'; }
     const miniTestEl = document.getElementById(`miniTest-${idx}`); if (miniTestEl) { const avg = avgTestPercentFor(student); miniTestEl.textContent = avg === null ? '–' : avg + '%'; }
   }, 50);
 }
