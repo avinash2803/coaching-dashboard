@@ -148,15 +148,12 @@ export async function calculateAttendanceForYear(year = "all", projectFilter = {
 
                 const studentYear = student.year || year || "unknown";
 
-                if (isMonthBeforeAdmission(student.admissionDate, studentYear, month)) {
-                    continue;
-                }
-
                 const rawPresent = Number(attendance.present);
                 const validPresent = Number.isFinite(rawPresent) && rawPresent > 0
                     ? Math.min(rawPresent, workingDays)
                     : 0;
-
+                if (validPresent === 0 && isMonthBeforeAdmission(student.admissionDate, studentYear, month)) continue;
+                
                 if (!studentsByYear[studentYear]) {
                     studentsByYear[studentYear] = {
                         workingDays,
