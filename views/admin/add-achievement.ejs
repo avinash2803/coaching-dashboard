@@ -39,7 +39,7 @@
 
     <% if (students && students.length > 0) { %>
       <% students.forEach(student => { %>
-        <option value="<%= student._id %>">
+        <option value="<%= student._id %>" data-name="<%= student.name || '' %>" data-roll="<%= student.roll || '' %>">
           <%= student.name %> (<%= student.course %> - <%= student.year %>)
         </option>
       <% }) %>
@@ -85,13 +85,13 @@
   const yearFilter = document.getElementById("yearFilter");
   const courseFilter = document.getElementById("courseFilter");
   const studentDropdown = document.getElementById("studentDropdown");
-
+  const searchStudent = document.getElementById("searchStudent");
   const originalOptions = Array.from(studentDropdown.options);
 
   function filterStudents() {
     const selectedYear = yearFilter.value;
     const selectedCourse = courseFilter.value;
-
+    const searchQuery = searchStudent.value.trim().toLowerCase();
     // Reset dropdown
     studentDropdown.innerHTML = "";
 
@@ -108,15 +108,15 @@
 
       const matchYear = selectedYear ? text.includes(selectedYear) : true;
       const matchCourse = selectedCourse ? text.includes(selectedCourse) : true;
-
-      if (matchYear && matchCourse) {
+      const matchSearch = !searchQuery || (option.dataset.name || "").toLowerCase().includes(searchQuery) || (option.dataset.roll || "").toLowerCase().includes(searchQuery) || text.toLowerCase().includes(searchQuery);
+      if (matchYear && matchCourse && matchSearch) {
         studentDropdown.appendChild(option);
       }
     });
-  }
+      const matchedCount = studentDropdown.options.length - 1; if (matchedCount === 0) { defaultOption.textContent = "-- No student found --"; } else if (searchQuery && matchedCount === 1) { studentDropdown.value = studentDropdown.options[1].value; } else if (searchQuery && matchedCount > 1) { defaultOption.textContent = `-- Select Student (${matchedCount} matches) --`; } }
 
   yearFilter.addEventListener("change", filterStudents);
-  courseFilter.addEventListener("change", filterStudents);
+  courseFilter.addEventListener("change", filterStudents); searchStudent.addEventListener("input", filterStudents);
 </script>
 
 <hr>
