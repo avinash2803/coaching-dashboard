@@ -1282,7 +1282,7 @@ if (process.env.GEMINI_API_KEY) {
     try {
 
         let geminiRes = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
             {
                 method: "POST",
                 headers: {
@@ -1304,8 +1304,8 @@ if (process.env.GEMINI_API_KEY) {
         );
 if (!geminiRes.ok) {
    const errText = await geminiRes.text().catch(() => "");
-   console.warn(`Gemini API gemini-2.5-flash returned status ${geminiRes.status}: ${errText.slice(0, 200)}`);
-   geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: `${systemContext}\n\nUser Question: ${message}` }] }] }) });
+   console.warn(`Gemini API gemini-3.5-flash-lite returned status ${geminiRes.status}: ${errText.slice(0, 200)}`);
+   geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: `${systemContext}\n\nUser Question: ${message}` }] }] }) });
 }
        
         if (geminiRes.ok) {
