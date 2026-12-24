@@ -552,7 +552,7 @@ Academic Year : ${year}`
 =================================================== */
 
 const exam = qualificationSummary.exams.find(e =>
-    message.includes((e.name || "").toLowerCase())
+    (e.name || "").trim() && message.includes((e.name || "").trim().toLowerCase())
 );
 
 if (
@@ -765,7 +765,7 @@ ${latest.title || latest.notice || latest.message}`
 =================================================== */
 
 const department = employmentSummary.departments.find(dep =>
-    message.includes((dep.name || "").toLowerCase())
+    (dep.name || "").trim() && message.includes((dep.name || "").trim().toLowerCase())
 );
 
 if (
@@ -891,9 +891,9 @@ Academic Year : ${year}`
 
 const subject = syllabus.find(s =>
 
-    message.includes((s.subject || "").toLowerCase()) ||
+    ((s.subject || "").trim() && message.includes((s.subject || "").trim().toLowerCase())) ||
 
-    message.includes((s.faculty || "").toLowerCase())
+    ((s.faculty || "").trim() && message.includes((s.faculty || "").trim().toLowerCase()))
 
 );
 
@@ -995,7 +995,7 @@ ${subjects.join("\n")}`
 for (const faq of faqs) {
 
     const found = faq.keywords.some(keyword =>
-        message.includes(keyword.toLowerCase())
+        (keyword || "").trim() && message.includes((keyword || "").trim().toLowerCase())
     );
 
     if (found) {
