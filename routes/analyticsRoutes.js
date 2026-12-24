@@ -115,13 +115,12 @@ req.query.year || req.selectedYear || "2025-26";
 
 const testFilter = { ...req.projectFilter };
 
-if(
-  selectedYear &&
-  selectedYear !== "all"
-){
+const isAllYears =
+  !selectedYear ||
+  selectedYear.toLowerCase() === "all";
 
-  testFilter.year =
-  selectedYear;
+if (!isAllYears) {
+  testFilter.year = selectedYear;
 }
 
 
@@ -140,11 +139,16 @@ function generateTestAnalytics(
     Object.entries(tests)
     .forEach(([testName, testData]) => {
 
-      if(!testMap[testName]){
+      const displayKey =
+        isAllYears && student.year
+          ? `${testName} (${student.year})`
+          : testName;
 
-        testMap[testName] = {
+      if(!testMap[displayKey]){
 
-          testName,
+        testMap[displayKey] = {
+
+          testName: displayKey,
 
           subject:
           testData.subject || "-",
@@ -155,7 +159,7 @@ function generateTestAnalytics(
 
           topper: "",
 
-          topScore: 0,
+          topScore: -1,
 
           fullMarks:
           testData.fullMarks || 0
@@ -163,18 +167,26 @@ function generateTestAnalytics(
       }
 
 const rawScore = testData.score;
+const normalizedScore =
+  typeof rawScore === "string"
+    ? rawScore.trim()
+    : rawScore;
 
 if(
-  rawScore === "AB" ||
-  rawScore === "" ||
-  rawScore === null ||
-  rawScore === undefined
+  normalizedScore === "" ||
+  normalizedScore === null ||
+  normalizedScore === undefined ||
+  String(normalizedScore).toUpperCase() === "AB"
 ){
 
   return;
 }
 
-const score = Number(rawScore);
+const score = Number(normalizedScore);
+
+if (Number.isNaN(score)) {
+  return;
+}
 
 const fullMarks = Number(
   testData.fullMarks || 0
@@ -185,48 +197,50 @@ const calculatedPercentage =
 fullMarks > 0
 ? (score / fullMarks) * 100
 : 0;
-if(score > 0){
+if(score >= 0){
 
-  testMap[testName]
+  testMap[displayKey]
   .appeared++;
 
   if(calculatedPercentage >= 60){
 
-    testMap[testName]
+    testMap[displayKey]
     .above60++;
   }
 
-  if(
-    score >
-    testMap[testName]
-    .topScore
-  ){
-
-    testMap[testName]
-    .topScore =
-    score;
-
-    testMap[testName]
-    .topper =
-    student.name;
+  const entry = testMap[displayKey];
+  if (score > entry.topScore) {
+    entry.topScore = score;
+    entry.topper = student.name || "";
+  } else if (score === entry.topScore && entry.topScore >= 0) {
+    const existingToppers = entry.topper
+      ? entry.topper.split(", ").filter(Boolean)
+      : [];
+    if (student.name && !existingToppers.includes(student.name)) {
+      existingToppers.push(student.name);
+      entry.topper = existingToppers.join(", ");
+    }
   }
 }
     });
   });
 
-  return Object.values(testMap);
+  return Object.values(testMap).map(item => ({
+    ...item,
+    topScore: item.topScore >= 0 ? item.topScore : 0
+  }));
 }
 
 const cgpscStudents =
 await Student.find({
   ...testFilter,
-  course: "CGPSC"
+  course: /^CGPSC$/i
 });
 
 const vyapamStudents =
 await Student.find({
   ...testFilter,
-  course: "VYAPAM"
+  course: /^VYAPAM$/i
 });
 
 const cgpscClassTests =
@@ -384,17 +398,19 @@ if(
 
   const yearStudents =
     await Student.find({
+      ...req.projectFilter,
       year: selectedYear
     });
 
   const existingAnalytics =
     await Analytics.findOne({
+      ...req.projectFilter,
       year: selectedYear
     }) || {};
 
   analyticsData = {
 
-    ...existingAnalytics.toObject(),
+    ...((existingAnalytics && typeof existingAnalytics.toObject === "function") ? existingAnalytics.toObject() : {}),
 
     totalStudents:
       yearStudents.length,
