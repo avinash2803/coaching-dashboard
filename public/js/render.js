@@ -22,7 +22,8 @@ function percentOfTest(test){
 function avgTestPercentFor(student){
   const tests = [
     ...Object.values(student.classTests || {}),
-    ...Object.values(student.mockTests || {})
+    ...Object.values(student.mockTests || {}),
+    ...Object.values(student.mainsTests || {})
   ];
 
   let totalMarks = 0;
