@@ -10,7 +10,6 @@ import Success from "../models/success.js";
 import Notice from "../models/notice.js";
 import Achievement from "../models/achievement.js";
 import Analytics from "../models/analytics.js";
-import Dashboardstats from "../models/dashboardstats.js";
 import { calculateAttendanceForYear } from "../utils/attendanceCalculator.js";
 
 const router = express.Router();
@@ -31,9 +30,14 @@ const faqPath = path.join(
     "../data/faqs.json"
 );
 
-const faqs = JSON.parse(
-    fs.readFileSync(faqPath, "utf8")
-);
+let faqs = [];
+try {
+    faqs = JSON.parse(
+        fs.readFileSync(faqPath, "utf8")
+    );
+} catch (err) {
+    console.error("Failed to load faqs.json:", err);
+}
 
 /* ===================================================
    KNOWLEDGE BASE
@@ -44,18 +48,38 @@ const knowledgePath = path.join(
     "../data/knowledge.txt"
 );
 
-const knowledge = fs.readFileSync(
-    knowledgePath,
-    "utf8"
-);
+let knowledge = "";
+try {
+    knowledge = fs.readFileSync(
+        knowledgePath,
+        "utf8"
+    );
+} catch (err) {
+    console.error("Failed to load knowledge.txt:", err);
+}
 
 /* ===================================================
    OPENAI
 =================================================== */
 
-const client = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY
-});
+let client = null;
+
+function getOpenAIClient() {
+    if (
+        !process.env.OPENAI_API_KEY ||
+        !process.env.OPENAI_API_KEY.startsWith("sk-")
+    ) {
+        return null;
+    }
+
+    if (!client) {
+        client = new OpenAI({
+            apiKey: process.env.OPENAI_API_KEY
+        });
+    }
+
+    return client;
+}
 
 /* ===================================================
    CHAT API
@@ -70,9 +94,11 @@ function buildEmploymentSummary(achievements){
 
         if(item.type!=="EMPLOYMENT") return;
 
+        if(!item.studentId) return;
+
         uniqueStudents.add(item.studentId.toString());
 
-        const category=item.category.trim();
+        const category=(item.category || "").trim();
 
         departmentMap[category]=(departmentMap[category]||0)+1;
 
@@ -104,9 +130,11 @@ function buildQualificationSummary(achievements){
 
         if(item.type!=="QUALIFICATION") return;
 
+        if(!item.studentId) return;
+
         uniqueStudents.add(item.studentId.toString());
 
-        const category=item.category.trim();
+        const category=(item.category || "").trim();
 
         examMap[category]=(examMap[category]||0)+1;
 
@@ -134,18 +162,16 @@ try {
        USER MESSAGE
     ============================ */
 
-    const message = (
-        req.body.message || ""
-    )
-    .trim()
-    .toLowerCase();
+    const message = typeof req.body?.message === "string"
+        ? req.body.message.trim().toLowerCase()
+        : "";
     /* ===================================================
    ACADEMIC YEAR SELECTION
 =================================================== */
 
 if (message === "select academic year") {
 
-    const years = (await Analytics.find().distinct("year"))
+    const years = (await Analytics.find(req.projectFilter).distinct("year"))
         .filter(Boolean)
         .sort();
 
@@ -193,7 +219,7 @@ if (yearMatch) {
 
     const latest =
         await Analytics
-        .findOne({})
+        .findOne({ ...req.projectFilter })
         .sort({ year: -1 })
         .select("year");
 
@@ -213,14 +239,10 @@ const selectedYear = year;
 // Attendance is intentionally not combined in "All Academic Years" mode.
 const attendanceSummary = allYears
     ? null
-    : await calculateAttendanceForYear(selectedYear);
+    : await calculateAttendanceForYear(selectedYear, req.projectFilter);
 
 const formatAttendance = value =>
     value == null ? "Not Available" : `${value}%`;
-
-/* ============================
-   ANALYTICS
-============================ */
 
 /* ============================
    ANALYTICS
@@ -237,19 +259,15 @@ const formatAttendance = value =>
 
 const analytics =
     await Analytics.findOne({
+        ...req.projectFilter,
         year: selectedYear
     }) || {};
-        
 
-    const dashboard =
-        await Dashboardstats.findOne({
-            year: selectedYear
-        }) || {};
-        const achievementData =
+const achievementData =
     allYears
-        ? await Achievement.find({})
-        : await Achievement.find({ year });
-        const employmentSummary =
+        ? await Achievement.find({ ...req.projectFilter })
+        : await Achievement.find({ ...req.projectFilter, year });
+const employmentSummary =
     buildEmploymentSummary(achievementData);
 
 const qualificationSummary =
@@ -259,6 +277,7 @@ const qualificationSummary =
         await mongoose.connection
         .collection("progress")
         .findOne({
+            ...req.projectFilter,
             course: "CGPSC",
             year
         });
@@ -267,6 +286,7 @@ const qualificationSummary =
         await mongoose.connection
         .collection("progress")
         .findOne({
+            ...req.projectFilter,
             course: "VYAPAM",
             year
         });
@@ -275,6 +295,7 @@ const qualificationSummary =
         await mongoose.connection
         .collection("syllabus")
         .find({
+            ...req.projectFilter,
             year
         })
         .toArray();
@@ -297,8 +318,8 @@ if (
 
    const students =
     allYears
-        ? await Student.find({})
-        : await Student.find({ year });
+        ? await Student.find({ ...req.projectFilter })
+        : await Student.find({ ...req.projectFilter, year });
 
 const totalStudents = students.length;
 
@@ -347,7 +368,7 @@ let reply = `👨‍🎓 Enrollment Summary
 • CGPSC : ${cgpscStudents}
 • VYAPAM : ${vyapamStudents}
 
-🏷️ Category-wise
+🏷 Category-wise
 
 `;
 
@@ -359,7 +380,7 @@ Object.entries(categoryMap).forEach(([name,total])=>{
 
 reply += `
 
-⚠️ Student Status
+⚠ Student Status
 
 • Active : ${allYears ? "All Years" : (analytics.activeStudents || 0)}
 • Dropout : ${allYears ? "All Years" : (analytics.dropoutStudents || 0)}
@@ -382,32 +403,6 @@ return res.json({
 /* ===================================================
    ATTENDANCE
 =================================================== */
-/* ===================================================
-   ALL YEARS ATTENDANCE PROTECTION
-=================================================== */
-
-if (allYears) {
-
-    return res.json({
-
-        reply:
-`📊 Attendance is maintained separately by Academic Year.
-
-Please select a specific Academic Year:
-
-• 2025-26
-• 2026-27
-
-📅 All Academic Years is intended for cumulative information such as achievements, selections and employment.`,
-
-        suggestions: [
-            "Attendance 2025-26",
-            "Attendance 2026-27"
-        ]
-
-    });
-
-}
 const isMonthWiseAttendance =
     message.includes("month-wise") ||
     message.includes("month wise");
@@ -420,8 +415,7 @@ const isAttendanceQuestion =
         "average attendance",
         "attendance percentage"
     ].some(word => message.includes(word)) ||
-    /^\\d{4}-\\d{2}$/.test(message) ||
-    /^\\d{4}-\\d{2}\\s*$/.test(message);
+    /^\d{4}-\d{2}\s*$/.test(message);
 
 if (allYears && isAttendanceQuestion) {
     return res.json({
@@ -441,8 +435,8 @@ Please select a specific Academic Year:
 }
 
 if (isAttendanceQuestion) {
-    const cgpsc = attendanceSummary.batches.CGPSC;
-    const vyapam = attendanceSummary.batches.VYAPAM;
+    const cgpsc = attendanceSummary?.batches?.CGPSC;
+    const vyapam = attendanceSummary?.batches?.VYAPAM;
 
     if (isMonthWiseAttendance) {
         let reply = `📅 Month-wise Attendance
@@ -451,10 +445,10 @@ Academic Year : ${selectedYear}
 
 `;
 
-        for (const month of attendanceSummary.months) {
+        for (const month of attendanceSummary?.months || []) {
             reply += `${month}
-CGPSC : ${cgpsc.monthlyAttendance[month] ?? "N/A"}%
-VYAPAM : ${vyapam.monthlyAttendance[month] ?? "N/A"}%
+CGPSC : ${cgpsc?.monthlyAttendance?.[month] ?? "N/A"}%
+VYAPAM : ${vyapam?.monthlyAttendance?.[month] ?? "N/A"}%
 
 `;
         }
@@ -463,9 +457,9 @@ VYAPAM : ${vyapam.monthlyAttendance[month] ?? "N/A"}%
     }
 
     const overallAverage =
-        attendanceSummary.overallAverage ?? "Not Available";
-    const cgpscAverage = cgpsc.average ?? "Not Available";
-    const vyapamAverage = vyapam.average ?? "Not Available";
+        attendanceSummary?.overallAverage ?? "Not Available";
+    const cgpscAverage = cgpsc?.average ?? "Not Available";
+    const vyapamAverage = vyapam?.average ?? "Not Available";
 
     const formatPercent = value =>
         value === "Not Available" ? value : `${value}%`;
@@ -544,7 +538,7 @@ if (message.includes("selection rate")) {
         reply:
 `🏆 Selection Rate
 
-${analytics.selectionRate || "Not Available"}%
+${analytics.selectionRate != null ? `${analytics.selectionRate}%` : "Not Available"}
 
 Academic Year : ${year}`
 
@@ -558,7 +552,7 @@ Academic Year : ${year}`
 =================================================== */
 
 const exam = qualificationSummary.exams.find(e =>
-    message.includes(e.name.toLowerCase())
+    message.includes((e.name || "").toLowerCase())
 );
 
 if (
@@ -578,6 +572,8 @@ if (
     if (exam) {
 
     const students = await Achievement.find({
+
+    ...req.projectFilter,
 
     ...(allYears ? {} : { year }),
 
@@ -635,7 +631,7 @@ reply += `
 • CG SI
 
 
-ℹ️ Some students have qualified multiple examinations.`;
+ℹ Some students have qualified multiple examinations.`;
 
 return res.json({
     reply,
@@ -655,8 +651,9 @@ if (
 
     const total =
     allYears
-        ? await Success.countDocuments({})
+        ? await Success.countDocuments({ ...req.projectFilter })
         : await Success.countDocuments({
+            ...req.projectFilter,
             year
         });
 
@@ -688,6 +685,7 @@ if (
     const uniqueAchievers = new Set();
 
     achievementData.forEach(item => {
+        if (!item.studentId) return;
         uniqueAchievers.add(item.studentId.toString());
     });
 
@@ -715,7 +713,7 @@ if (
 🌟 Total Unique Achievers
 • ${uniqueAchievers.size}
 
-🎖️ Total Achievements
+🎖 Total Achievements
 • ${totalAchievements}
 
 📅 Academic Year
@@ -742,7 +740,7 @@ if (
 ) {
 
     const latest =
-        await Notice.findOne({ year })
+        await Notice.findOne({ ...req.projectFilter, year })
         .sort({ createdAt: -1 });
 
     if (latest) {
@@ -767,7 +765,7 @@ ${latest.title || latest.notice || latest.message}`
 =================================================== */
 
 const department = employmentSummary.departments.find(dep =>
-    message.includes(dep.name.toLowerCase())
+    message.includes((dep.name || "").toLowerCase())
 );
 
 if (
@@ -787,6 +785,8 @@ if (
     if (department) {
 
    const students = await Achievement.find({
+
+    ...req.projectFilter,
 
     ...(allYears ? {} : { year }),
 
@@ -846,7 +846,7 @@ reply += `
 • Lab Attendant
 • Excise Constable
 
-ℹ️ Some students have secured multiple employment selections.`;
+ℹ Some students have secured multiple employment selections.`;
 
 return res.json({
     reply,
@@ -891,9 +891,9 @@ Academic Year : ${year}`
 
 const subject = syllabus.find(s =>
 
-    message.includes(s.subject.toLowerCase()) ||
+    message.includes((s.subject || "").toLowerCase()) ||
 
-    message.includes(s.faculty.toLowerCase())
+    message.includes((s.faculty || "").toLowerCase())
 
 );
 
@@ -1022,16 +1022,12 @@ Classes : ${s.executed}/${s.planned}`
 )
 .join("\n\n");
 
+const openaiClient = getOpenAIClient();
 
-if (
-
-    process.env.OPENAI_API_KEY &&
-    process.env.OPENAI_API_KEY.startsWith("sk-")
-
-) {
+if (openaiClient) {
 
     const completion =
-    await client.chat.completions.create({
+    await openaiClient.chat.completions.create({
 
         model: "gpt-4o-mini",
 
@@ -1120,13 +1116,13 @@ ${formatAttendance(attendanceSummary?.overallAverage)}
 
 CGPSC Average Attendance
 
-${formatAttendance(attendanceSummary?.batches.CGPSC.average)}
+${formatAttendance(attendanceSummary?.batches?.CGPSC?.average)}
 
 --------------------------------------------------
 
 VYAPAM Average Attendance
 
-${formatAttendance(attendanceSummary?.batches.VYAPAM.average)}
+${formatAttendance(attendanceSummary?.batches?.VYAPAM?.average)}
 
 --------------------------------------------------
 
@@ -1134,17 +1130,17 @@ If the user asks for month-wise attendance, use this data.
 
 CGPSC
 
-${JSON.stringify(attendanceSummary?.batches.CGPSC.monthlyAttendance || {})}
+${JSON.stringify(attendanceSummary?.batches?.CGPSC?.monthlyAttendance || {})}
 
 VYAPAM
 
-${JSON.stringify(attendanceSummary?.batches.VYAPAM.monthlyAttendance || {})}
+${JSON.stringify(attendanceSummary?.batches?.VYAPAM?.monthlyAttendance || {})}
 
 --------------------------------------------------
 
 SELECTION RATE
 
-${analytics.selectionRate || "Not Available"}%
+${analytics.selectionRate != null ? `${analytics.selectionRate}%` : "Not Available"}
 
 --------------------------------------------------
 
@@ -1215,8 +1211,8 @@ If information is unavailable simply reply:
     });
 
     const reply =
-completion.choices[0]
-.message.content;
+completion?.choices?.[0]?.message?.content ||
+"Sorry, this information is currently unavailable.";
 
 let suggestions = [];
 
