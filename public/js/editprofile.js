@@ -174,9 +174,9 @@ async function searchStudent(){
 
 const students = await res.json();
 
-const student = students.find(s =>
+const matches = students.filter(s =>
 
-    s.name.toLowerCase().includes(keyword.toLowerCase())
+    (s.name || "").toLowerCase().includes(keyword.toLowerCase())
 
     ||
 
@@ -184,48 +184,48 @@ const student = students.find(s =>
 
 );
 
-if (!student) {
+if (matches.length === 0) {
     alert("Student not found");
     return;
 }
 
 document.getElementById("studentProfileContainer").innerHTML =
-    renderProfileEditHtml(student, 0);
+    (matches.length > 1 ? `<p class="text-muted small mb-2">${matches.length} students found</p>` : "") + matches.map((student, idx) => renderProfileEditHtml(student, idx)).join('<hr class="my-4">');
 
-    document
-    .getElementById("saveProfile-0")
-    .addEventListener("click", () => saveProfile(student._id));
+    matches.forEach((student, idx) => { document
+    .getElementById(`saveProfile-${idx}`)
+    .addEventListener("click", () => saveProfile(student._id, idx)); });
 
 }
 
-async function saveProfile(studentId){
+async function saveProfile(studentId, idx = 0){
 
     const data = {
 
-        name: document.getElementById("edit_name_0").value,
-        studentMobile: document.getElementById("edit_studentMobile_0").value,
-        father: document.getElementById("edit_father_0").value,
-        fatherMobile: document.getElementById("edit_fatherMobile_0").value,
-        email: document.getElementById("edit_email_0").value,
-        dob: document.getElementById("edit_dob_0").value,
+        name: document.getElementById(`edit_name_${idx}`).value,
+        studentMobile: document.getElementById(`edit_studentMobile_${idx}`).value,
+        father: document.getElementById(`edit_father_${idx}`).value,
+        fatherMobile: document.getElementById(`edit_fatherMobile_${idx}`).value,
+        email: document.getElementById(`edit_email_${idx}`).value,
+        dob: document.getElementById(`edit_dob_${idx}`).value,
 
-        gender: document.getElementById("edit_gender_0").value,
-        category: document.getElementById("edit_category_0").value,
-        course: document.getElementById("edit_course_0").value,
+        gender: document.getElementById(`edit_gender_${idx}`).value,
+        category: document.getElementById(`edit_category_${idx}`).value,
+        course: document.getElementById(`edit_course_${idx}`).value,
 
-        aadhaar: document.getElementById("edit_aadhaar_0").value,
-        rank: document.getElementById("edit_rank_0").value,
-        bloodGroup: document.getElementById("edit_blood_0").value,
-        area: document.getElementById("edit_area_0").value,
+        aadhaar: document.getElementById(`edit_aadhaar_${idx}`).value,
+        rank: document.getElementById(`edit_rank_${idx}`).value,
+        bloodGroup: document.getElementById(`edit_blood_${idx}`).value,
+        area: document.getElementById(`edit_area_${idx}`).value,
 
-        status: document.getElementById("edit_status_0").value,
+        status: document.getElementById(`edit_status_${idx}`).value,
 
-        dropoutDate: document.getElementById("edit_dropoutDate_0").value,
-        dropoutReason: document.getElementById("edit_dropoutReason_0").value,
+        dropoutDate: document.getElementById(`edit_dropoutDate_${idx}`).value,
+        dropoutReason: document.getElementById(`edit_dropoutReason_${idx}`).value,
 
         achievements: [
-            ...(document.getElementById("qualified_0").checked ? ["Qualified"] : []),
-            ...(document.getElementById("employed_0").checked ? ["Employed"] : [])
+            ...(document.getElementById(`qualified_${idx}`).checked ? ["Qualified"] : []),
+            ...(document.getElementById(`employed_${idx}`).checked ? ["Employed"] : [])
         ]
 
     };
