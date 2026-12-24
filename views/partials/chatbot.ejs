@@ -570,7 +570,7 @@ async function sendMessage() {
 
     }
 
-    if (yearMatch) { syncYearChipUI(selectedAcademicYear); } else if (!selectedAcademicYear) { selectedAcademicYear = getDefaultAcademicYear(); syncYearChipUI(selectedAcademicYear); }
+    if (yearMatch) { syncYearChipUI(selectedAcademicYear); } else if (!selectedAcademicYear) { selectedAcademicYear = getDefaultAcademicYear(); syncYearChipUI(selectedAcademicYear); } addUserMessage(text); message.value = ""; if (sendBtn) sendBtn.disabled = true; try { showTyping(); let requestText = text; if (selectedAcademicYear && !yearMatch) { requestText = `${text} ${selectedAcademicYear}`; } const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: requestText }) }); if (!res.ok) { let errorMessage = `❌ Something went wrong (HTTP ${res.status}). Please try again.`; try { const errData = await res.json(); if (errData && errData.reply) { errorMessage = errData.reply; } } catch (parseErr) {} hideTyping(); addBotMessage(errorMessage); return; }
 
         let data = null;
         try {
