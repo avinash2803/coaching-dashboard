@@ -38,14 +38,14 @@ function avgTestPercentFor(student){
     const full = Number(t.fullMarks) || 0;
 
     // ❌ skip invalid full marks
-    if(full === 0) return;
+    if(full <= 0) return;
 
     totalMarks += score;
     totalFullMarks += full;
   });
 
   // ❌ no valid test
-  if(totalFullMarks === 0) return 0;
+  if(totalFullMarks === 0) return null;
 
   return +((totalMarks / totalFullMarks) * 100).toFixed(2);
 }
@@ -133,7 +133,7 @@ if (sort === "attendance") {
 }
 
 if (sort === "score") {
-  list.sort((a,b) => avgTestPercentFor(b) - avgTestPercentFor(a));
+  list.sort((a,b) => (avgTestPercentFor(b) ?? -1) - (avgTestPercentFor(a) ?? -1));
 }
 const studentCount = document.getElementById("studentCount");
 
@@ -236,7 +236,7 @@ function studentCardDom(student, idx){
     <button class="nav-link" data-bs-toggle="pill" data-bs-target="#mocktest-${idx}">
       Mock Exams
     </button>
-  </li>
+  </li> <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#mainstest-${idx}">Mains Tests</button></li>
 </ul>
 
 <div class="tab-content">
@@ -252,7 +252,7 @@ ${renderTestsHtml(student.classTests)}
 ${renderTestsHtml(student.mockTests)}
 </div>
 </div>
-
+<div class="tab-pane fade" id="mainstest-${idx}"><div id="mainsTestsList-${idx}">${renderTestsHtml(student.mainsTests)}</div></div>
 </div>
         
 </div>
@@ -264,7 +264,7 @@ ${renderTestsHtml(student.mockTests)}
             <canvas id="miniChart-${idx}" class="mini-chart"></canvas>
             <div class="mt-2">
               <span class="badge bg-light text-dark badge-small">Att: <strong id="miniAtt-${idx}">${avgAttendanceFor(student)}%</strong></span>
-              <span class="badge bg-light text-dark badge-small">Test %: <strong id="miniTest-${idx}">${avgTestPercentFor(student)}%</strong></span>
+              <span class="badge bg-light text-dark badge-small">Test %: <strong id="miniTest-${idx}">${avgTestPercentFor(student) === null ? '–' : avgTestPercentFor(student) + '%'}</strong></span>
             </div>
           </div>
         </div>
@@ -423,7 +423,7 @@ function renderProfileViewHtml(s){
 </div>
       
       <div class="col-md-4"><div class="label-sm">Avg Attendance</div><div>${avgAttendanceFor(s)}%</div></div>
-      <div class="col-md-4"><div class="label-sm">Avg Test %</div><div>${avgTestPercentFor(s)}%</div></div>
+      <div class="col-md-4"><div class="label-sm">Avg Test %</div><div>${avgTestPercentFor(s) === null ? '–' : avgTestPercentFor(s) + '%'}</div></div>
     </div>
   `;
 }
@@ -625,20 +625,20 @@ if(score !== "AB"){
 /* ---------- Dashboard rendering ---------- */
 function renderDashboard(){
   // Average attendance across students (include students with months; if a student has no months, treat as 0)
-  const attVals = students.map(s => avgAttendanceFor(s));
+  const list = window.students || []; const attVals = list.map(s => avgAttendanceFor(s));
   const avgAtt = attVals.length ? +(attVals.reduce((a,b)=>a+b,0)/attVals.length).toFixed(2) : 0;
   // Average test percent: average of students' avgTestPercentFor (ignore students with 0 tests? we'll include only students with >=1 test)
-  const studentsWithTests = students.filter(
-  s => Object.keys(s.classTests || {}).length > 0 || Object.keys(s.mockTests || {}).length > 0
+  const studentsWithTests = list.filter(
+  s => avgTestPercentFor(s) !== null
 );
   const avgTest = studentsWithTests.length ? +(studentsWithTests.reduce((a,s)=>a + avgTestPercentFor(s), 0) / studentsWithTests.length).toFixed(2) : 0;
   document.getElementById('avgAttendanceChip').textContent = avgAtt + '%';
   document.getElementById('avgScoreChip').textContent = avgTest + '%';
 
   // Attendance chart: list student names and their avg attendance
-  const labels = students.map(s => `${s.name} (R:${s.roll})`);
-  const attData = students.map(s => avgAttendanceFor(s));
-  const testData = students.map(s => avgTestPercentFor(s));
+  const labels = list.map(s => `${s.name} (R:${s.roll})`);
+  const attData = list.map(s => avgAttendanceFor(s));
+  const testData = list.map(s => avgTestPercentFor(s) ?? 0);
 
   const ac = document.getElementById('attendanceChart')?.getContext?.('2d');
   if(ac){
@@ -729,7 +729,8 @@ function drawMiniChart(idx, student){
     // ---- Test Chart ----
     const tests = [
   ...Object.values(student.classTests || {}),
-  ...Object.values(student.mockTests || {})
+  ...Object.values(student.mockTests || {}),
+      ...Object.values(student.mainsTests || {})
 ];
 
 const testPercents = tests.map(t => percentOfTest(t));
@@ -772,7 +773,7 @@ const testPercents = tests.map(t => percentOfTest(t));
 
     // update badges
     const miniAttEl = document.getElementById(`miniAtt-${idx}`); if (miniAttEl) miniAttEl.textContent = avgAttendanceFor(student) + '%';
-    const miniTestEl = document.getElementById(`miniTest-${idx}`); if (miniTestEl) miniTestEl.textContent = avgTestPercentFor(student) + '%';
+    const miniTestEl = document.getElementById(`miniTest-${idx}`); if (miniTestEl) { const avg = avgTestPercentFor(student); miniTestEl.textContent = avg === null ? '–' : avg + '%'; }
   }, 50);
 }
 
