@@ -75,7 +75,7 @@ router.get("/staff", async (req, res) => {
 
 router.get("/staff/profile/:id", async (req, res) => {
   try {
-    const staff = await Staff.findOne({ _id: req.params.id, status: "Active" }).lean();
+    const staff = await Staff.findOne({ _id: req.params.id, ...req.projectFilter, status: "Active" }).lean();
     if (!staff) return res.status(404).render("StaffProfile", { staff: null });
     return res.render("StaffProfile", { staff });
   } catch (error) {
@@ -88,7 +88,7 @@ router.get("/admin/manage-staff", adminAuth, async (req, res) => {
   try {
     const staffMembers = await Staff.find(req.projectFilter).sort({ status: 1, name: 1 }).lean();
     return res.render("admin/manage-staff", {
-      mode: "list", formMode: false, staffMembers, message: "", error: ""
+      mode: "list", formMode: false, staffMembers, message: req.query.message || "", error: ""
     });
   } catch (error) {
     console.error("Manage staff list error:", error);
@@ -117,7 +117,7 @@ router.post("/admin/staff", adminAuth, upload.single("photo"), async (req, res) 
 
 router.get("/admin/staff/:id/edit", adminAuth, async (req, res) => {
   try {
-    const member = await Staff.findById(req.params.id).lean();
+    const member = await Staff.findOne({ _id: req.params.id, ...req.projectFilter }).lean();
     if (!member) return res.status(404).send("Staff record not found.");
     return renderForm(res, { member, isEdit: true, formAction: `/admin/staff/${member._id}` });
   } catch {
@@ -127,18 +127,22 @@ router.get("/admin/staff/:id/edit", adminAuth, async (req, res) => {
 
 router.post("/admin/staff/:id", adminAuth, upload.single("photo"), async (req, res) => {
   try {
-    const member = await Staff.findById(req.params.id);
+    const member = await Staff.findOne({ _id: req.params.id, ...req.projectFilter });
     if (!member) return res.status(404).send("Staff record not found.");
     const data = formData(req.body);
     if (!data.name || !data.designation) {
       return renderForm(res, { member: { ...member.toObject(), ...req.body }, error: "Full name and designation are required.", isEdit: true, formAction: `/admin/staff/${member._id}` });
     }
+    const oldPhotoUrl = member.photoUrl;
     Object.assign(member, data);
     if (req.file) {
-      await removeR2Photo(member.photoUrl);
-      member.photoUrl = await uploadStaffPhoto(req.file);
+      const newPhotoUrl = await uploadStaffPhoto(req.file);
+      member.photoUrl = newPhotoUrl;
     }
     await member.save();
+    if (req.file && oldPhotoUrl) {
+      await removeR2Photo(oldPhotoUrl);
+    }
     return res.redirect("/admin/manage-staff?message=Staff%20updated%20successfully");
   } catch (error) {
     console.error("Update staff error:", error);
@@ -148,7 +152,7 @@ router.post("/admin/staff/:id", adminAuth, upload.single("photo"), async (req, r
 
 router.post("/admin/staff/:id/toggle-status", adminAuth, async (req, res) => {
   try {
-    const member = await Staff.findById(req.params.id);
+    const member = await Staff.findOne({ _id: req.params.id, ...req.projectFilter });
     if (!member) return res.status(404).send("Staff record not found.");
     member.status = member.status === "Active" ? "Inactive" : "Active";
     if (member.status === "Active") {
@@ -165,7 +169,7 @@ router.post("/admin/staff/:id/toggle-status", adminAuth, async (req, res) => {
 
 router.post("/admin/staff/:id/mark-left", adminAuth, async (req, res) => {
   try {
-    const member = await Staff.findById(req.params.id);
+    const member = await Staff.findOne({ _id: req.params.id, ...req.projectFilter });
     if (!member) return res.status(404).send("Staff record not found.");
     member.status = "Left";
     member.leavingDate = req.body.leavingDate ? new Date(req.body.leavingDate) : new Date();
@@ -180,7 +184,7 @@ router.post("/admin/staff/:id/mark-left", adminAuth, async (req, res) => {
 
 router.post("/admin/staff/:id/delete", adminAuth, async (req, res) => {
   try {
-    const member = await Staff.findByIdAndDelete(req.params.id);
+    const member = await Staff.findOneAndDelete({ _id: req.params.id, ...req.projectFilter });
     if (member) await removeR2Photo(member.photoUrl);
     return res.redirect("/admin/manage-staff?message=Staff%20record%20deleted");
   } catch (error) {

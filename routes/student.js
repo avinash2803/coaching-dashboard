@@ -1,15 +1,16 @@
 import express from "express";
 import Student from "../models/student.js";
+import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
 /* ✅ IMPORT JSON (NEW – ADD THIS) */
-router.post("/import", async (req, res) => {
+router.post("/import", adminAuth, async (req, res) => {
   try {
     const students = req.body;
 
-    if (!Array.isArray(students)) {
-      return res.status(400).json({ message: "Invalid JSON format" });
+    if (!Array.isArray(students) || students.length === 0) {
+      return res.status(400).json({ error: "No students provided" });
     }
 
     // Optional: clear old records before import
@@ -85,13 +86,21 @@ router.get("/", async (req, res) => {
 });
 
 /* UPDATE */
-router.put("/:id", async (req, res) => {
-  const student = await Student.findByIdAndUpdate(
-    req.params.id,
-    req.body,
-    { new: true }
-  );
-  res.json(student);
+router.put("/:id", adminAuth, async (req, res) => {
+  try {
+    const { _id, project, ...updateData } = req.body;
+    const student = await Student.findOneAndUpdate(
+      { _id: req.params.id, ...req.projectFilter },
+      updateData,
+      { new: true }
+    );
+    if (!student) {
+      return res.status(404).json({ error: "Student not found" });
+    }
+    res.json(student);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
 /* DELETE */
