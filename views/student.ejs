@@ -4,7 +4,7 @@
 <div class="container py-4" style="margin-top:110px;">
 
 
- <% if(user && user.role === "admin"){ %>
+ <% if(user && (user.role === "admin" || user.role === "superadmin")){ %>
 
 <!-- Controls -->
 <div class="card p-3 mb-3">
