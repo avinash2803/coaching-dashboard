@@ -1,19 +1,20 @@
 import express from "express";
 import Dashboardstats from "../models/dashboardstats.js";
+import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
 
 // ✅ SAVE (Create ya Update)
-router.post("/save-dashboard-stats", async (req, res) => {
+router.post("/save-dashboard-stats", adminAuth, async (req, res) => {
   try {
     const {
-  year,
-  students,
-  qualified,
-  employment,
-  achievementNote
-} = req.body;
+      year,
+      students,
+      qualified,
+      employment,
+      achievementNote
+    } = req.body;
 
     if (!year) {
       return res.status(400).json({ error: "Year is required" });
@@ -23,21 +24,22 @@ router.post("/save-dashboard-stats", async (req, res) => {
 
     if (existing) {
       // update
-      existing.students = students;
-      existing.qualified = qualified;
-      existing.employment = employment;
-      existing.achievementNote = achievementNote;
+      if (students !== undefined) existing.students = students;
+      if (qualified !== undefined) existing.qualified = qualified;
+      if (employment !== undefined) existing.employment = employment;
+      if (achievementNote !== undefined) existing.achievementNote = achievementNote;
 
       await existing.save();
     } else {
       // create new
-      await Dashboardstats.create({ project: req.projectSlug,
-  year,
-  students,
-  qualified,
-  employment,
-  achievementNote
-});
+      await Dashboardstats.create({
+        project: req.projectSlug,
+        year,
+        students,
+        qualified,
+        employment,
+        achievementNote
+      });
     }
 
     res.json({ success: true, message: "Dashboard data saved" });
