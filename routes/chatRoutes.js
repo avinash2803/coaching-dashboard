@@ -165,6 +165,10 @@ try {
     const message = typeof req.body?.message === "string"
         ? req.body.message.trim().toLowerCase()
         : "";
+
+    const normalizeMatch = (s) =>
+        String(s || "").toLowerCase().replace(/[-_()/]+/g, " ").replace(/\s+/g, " ").trim();
+    const normalizedMessage = normalizeMatch(message);
     /* ===================================================
    ACADEMIC YEAR SELECTION
 =================================================== */
@@ -599,7 +603,7 @@ Academic Year : ${year}`
 =================================================== */
 
 const exam = qualificationSummary.exams.find(e =>
-    (e.name || "").trim() && message.includes((e.name || "").trim().toLowerCase())
+    (() => { const normExam = normalizeMatch(e.name); return normExam && (normalizedMessage.includes(normExam) || (normExam.split(" ").length > 1 && normExam.includes(normalizedMessage) && normalizedMessage.length >= 3)); })()
 );
 
 if (
@@ -812,7 +816,7 @@ ${latest.title || latest.notice || latest.message}`
 =================================================== */
 
 const department = employmentSummary.departments.find(dep =>
-    (dep.name || "").trim() && message.includes((dep.name || "").trim().toLowerCase())
+    (() => { const normDep = normalizeMatch(dep.name); return normDep && (normalizedMessage.includes(normDep) || (normDep.split(" ").length > 1 && normDep.includes(normalizedMessage) && normalizedMessage.length >= 3)); })()
 );
 
 if (
@@ -1068,7 +1072,11 @@ Status : ${s.status}
 Classes : ${s.executed}/${s.planned}`
 )
 .join("\n\n");
-
+const latestNoticeDoc = await Notice.findOne({ ...req.projectFilter, year }).sort({ createdAt: -1 }).lean();
+   const qualificationCountsText = qualificationSummary.exams.length ? qualificationSummary.exams.map(e => `${e.name}: ${e.total}`).join(", ") : "None";
+   const employmentCountsText = employmentSummary.departments.length ? employmentSummary.departments.map(d => `${d.name}: ${d.total}`).join(", ") : "None";
+   const latestNoticeTitle = latestNoticeDoc?.title || "None";
+   
 const systemContext = `
 
 You are the official AI Assistant of the
@@ -1225,6 +1233,10 @@ Answer ONLY questions related to:
 If information is unavailable simply reply:
 
 "Sorry, this information is currently unavailable."
+Live Qualification counts: ${qualificationCountsText}
+Live Employment counts: ${employmentCountsText}
+Latest notice title: ${latestNoticeTitle}
+Answer strictly using the live BCCP coaching program data above. Be concise, friendly, and accurate. If the user asks about a specific exam or job (like CG Police, CGTET, BSF, etc.), give the exact count from the live data above.
 
 `;
 
@@ -1236,7 +1248,7 @@ if (process.env.GEMINI_API_KEY) {
 
     try {
 
-        const geminiRes = await fetch(
+        let geminiRes = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`,
             {
                 method: "POST",
@@ -1257,7 +1269,12 @@ if (process.env.GEMINI_API_KEY) {
                 })
             }
         );
-
+if (!geminiRes.ok) {
+   const errText = await geminiRes.text().catch(() => "");
+   console.warn(`Gemini API gemini-2.5-flash returned status ${geminiRes.status}: ${errText.slice(0, 200)}`);
+   geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: `${systemContext}\n\nUser Question: ${message}` }] }] }) });
+}
+       
         if (geminiRes.ok) {
             const geminiData = await geminiRes.json();
             const geminiText =
