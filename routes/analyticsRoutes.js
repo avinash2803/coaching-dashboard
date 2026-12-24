@@ -104,7 +104,7 @@ req.query.year || req.selectedYear || "2025-26";
 
 
     const attendanceSummary =
-        await calculateAttendanceForYear(selectedYear);
+        await calculateAttendanceForYear(selectedYear, req.projectFilter);
 
     const cgpscResult = attendanceSummary.batches.CGPSC;
     const vyapamResult = attendanceSummary.batches.VYAPAM;
@@ -449,7 +449,7 @@ if(sampleStudent){
   Object.values(sampleStudent.attendance)
   .forEach(month => {
 
-    totalDays += month.total || 0;
+    if (month && Number(month.total) > 0) totalDays += Number(month.total);
 
   });
 

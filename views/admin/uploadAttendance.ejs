@@ -39,15 +39,15 @@
   <br><br>
 
   <label>Total Days:</label>
-  <input type="number" id="totalDays">
+  <input type="number" id="totalDays" min="1" max="31" required>
 
   <br><br>
 
-  <input type="file" id="file">
+  <input type="file" id="file" accept=".xlsx,.xls,.csv">
 
   <br><br>
 
-  <button type="button" onclick="uploadAttendance()">Upload</button>
+  <button type="button" id="uploadBtn" onclick="uploadAttendance()">Upload</button>
 
 </form>
 
@@ -57,7 +57,7 @@ async function uploadAttendance() {
   const batch = document.getElementById("batch").value;
   const month = document.getElementById("month").value;
   const totalDays = document.getElementById("totalDays").value;
-  const year = document.getElementById("year").value;
+  const year = document.getElementById("year").value; const uploadBtn = document.getElementById("uploadBtn");
 
   if (!file) {
     alert("Please select Excel file");
@@ -68,8 +68,8 @@ async function uploadAttendance() {
   formData.append("file", file);
   formData.append("batch", batch);
   formData.append("month", month);
-  formData.append("totalDays", Number(totalDays));
-  formData.append("year", year);
+  const parsedTotalDays = Number(totalDays); if (!totalDays || !Number.isInteger(parsedTotalDays) || parsedTotalDays < 1 || parsedTotalDays > 31) { alert("Please enter valid Total Days (1 to 31)"); return; } formData.append("totalDays", parsedTotalDays);
+  formData.append("year", year); const originalText = uploadBtn.textContent; uploadBtn.disabled = true; uploadBtn.textContent = "Uploading...";
 
   try {
     const res = await fetch("/api/excel/upload-attendance", {
@@ -79,9 +79,9 @@ async function uploadAttendance() {
 
     const data = await res.json();
 
-if (data.success) {
+if (res.ok && data.success) {
   alert(
-    `Uploaded ✅\n\nUpdated: ${data.updated}\nNot Found: ${data.notFound.length}\nErrors: ${data.errorsCount}`
+    `Uploaded ✅\n\nUpdated: ${data.updated}\nNot Found: ${Array.isArray(data.notFound) && data.notFound.length ? data.notFound.join(", ") : 0}\nErrors: ${data.errorsCount}`
   );
 
   // 🔥 ADD THIS LINE
@@ -92,7 +92,9 @@ if (data.success) {
 
 } catch (err) {
   alert("Server error ❌");
+} finally {
+  uploadBtn.disabled = false;
+  uploadBtn.textContent = originalText;
 }
 }
-</script>
 </script>
