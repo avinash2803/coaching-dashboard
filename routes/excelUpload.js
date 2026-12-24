@@ -3,9 +3,11 @@ import multer from "multer";
 import xlsx from "xlsx";
 import fs from "fs";
 import Student from "../models/student.js";
+import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
 const upload = multer({ dest: "uploads/" });
+const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /* ================= TEST UPLOAD ================= */
 
@@ -459,5 +461,131 @@ student.markModified("attendance");
     res.status(500).json({ error: "Upload failed" });
   }
 });
+
+/* ================= LIST UPLOADED TESTS ================= */
+
+const ALLOWED_TEST_TYPES = ["classTests", "mockTests", "mainsTests"];
+
+function normalizeTestType(rawType) {
+  let type = String(rawType || "").trim();
+  if (type === "Class Test") type = "classTests";
+  if (type === "Mock Exam") type = "mockTests";
+  if (type === "Mains Test" || type === "Mains Exam") type = "mainsTests";
+  return type;
+}
+
+router.get("/list-tests", adminAuth, async (req, res) => {
+  try {
+    const { year, batch } = req.query;
+    const testType = normalizeTestType(req.query.testType);
+
+    if (!ALLOWED_TEST_TYPES.includes(testType)) {
+      return res.status(400).json({ error: "Invalid test type" });
+    }
+
+    const filter = { ...req.projectFilter };
+
+    if (year && String(year).trim()) {
+      filter.year = String(year).split("(")[0].trim();
+    }
+
+    if (batch && String(batch).trim() && String(batch).trim() !== "All Batches") {
+      const cleanBatch = String(batch).trim();
+      filter.course = {
+        $regex: `^${escapeRegex(cleanBatch)}$`,
+        $options: "i"
+      };
+    }
+
+    const tests = await Student.aggregate([
+      { $match: filter },
+      {
+        $project: {
+          testEntries: {
+            $objectToArray: { $ifNull: [`$${testType}`, {}] }
+          }
+        }
+      },
+      { $unwind: "$testEntries" },
+      {
+        $group: {
+          _id: "$testEntries.k",
+          count: { $sum: 1 }
+        }
+      },
+      {
+        $project: {
+          _id: 0,
+          testName: "$_id",
+          count: 1
+        }
+      },
+      { $sort: { testName: 1 } }
+    ]);
+
+    return res.json({ success: true, tests });
+  } catch (err) {
+    console.error("LIST TESTS ERROR:", err);
+    return res.status(500).json({ error: "Failed to list tests" });
+  }
+});
+
+/* ================= MOVE UPLOADED TEST ================= */
+
+router.post("/move-test", adminAuth, async (req, res) => {
+  try {
+    const { year, batch, testName } = req.body;
+    const fromType = normalizeTestType(req.body.fromType);
+    const toType = normalizeTestType(req.body.toType);
+
+    if (!ALLOWED_TEST_TYPES.includes(fromType) || !ALLOWED_TEST_TYPES.includes(toType)) {
+      return res.status(400).json({ error: "Invalid test type" });
+    }
+
+    if (fromType === toType) {
+      return res.status(400).json({ error: "Source and destination test types must be different" });
+    }
+
+    const cleanYear = year ? String(year).split("(")[0].trim() : "";
+    if (!cleanYear) {
+      return res.status(400).json({ error: "Year is required" });
+    }
+
+    const cleanTestName = typeof testName === "string" ? testName.trim() : "";
+    if (!cleanTestName) {
+      return res.status(400).json({ error: "Test name is required" });
+    }
+
+    if (cleanTestName.includes(".") || cleanTestName.includes("$")) {
+      return res.status(400).json({ error: "Test name cannot contain '.' or '$'" });
+    }
+
+    const filter = {
+      ...req.projectFilter,
+      year: cleanYear,
+      [`${fromType}.${cleanTestName}`]: { $exists: true }
+    };
+
+    if (batch && String(batch).trim() && String(batch).trim() !== "All Batches") {
+      const cleanBatch = String(batch).trim();
+      filter.course = {
+        $regex: `^${escapeRegex(cleanBatch)}$`,
+        $options: "i"
+      };
+    }
+
+    const result = await Student.updateMany(filter, {
+      $rename: {
+        [`${fromType}.${cleanTestName}`]: `${toType}.${cleanTestName}`
+      }
+    });
+
+    return res.json({ success: true, movedCount: result.modifiedCount });
+  } catch (err) {
+    console.error("MOVE TEST ERROR:", err);
+    return res.status(500).json({ error: "Failed to move test" });
+  }
+});
+
 
 export default router;
