@@ -4,9 +4,9 @@
 #chatContainer.chat-container {
     display: none;
     flex-direction: column;
-    width: min(500px, calc(100vw - 24px));
-    height: min(720px, calc(100dvh - 24px));
-    max-height: calc(100dvh - 24px);
+    width: 390px; max-width: calc(100vw - 24px);
+    height: 560px;
+    max-height: 82vh;
     overflow: hidden;
     border-radius: 24px;
     box-sizing: border-box;
@@ -115,7 +115,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
 }
 
 #chatContainer .chat-chip,
@@ -192,18 +192,18 @@
 #chatContainer .user-message,
 #chatContainer .bot-message {
     max-width: 92%;
-    overflow-wrap: anywhere;
+    padding: 10px 14px; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere;
     box-sizing: border-box;
 }
 
 @media (max-width: 600px) {
     #chatContainer.chat-container {
         position: fixed;
-        inset: 0;
-        width: 100vw;
-        height: 100dvh;
-        max-height: 100dvh;
-        border-radius: 0;
+        top: auto; right: 8px; bottom: 8px;
+        width: calc(100vw - 16px);
+        height: 78vh;
+        max-height: 78vh;
+        border-radius: 16px;
         margin: 0;
     }
 
@@ -407,7 +407,7 @@
 
                 <button onclick="sendQuick('Achievements')">
 
-                    🏆Achievements
+                    🏆 Achievements
 
                 </button>
 
@@ -453,11 +453,11 @@
 
             type="text"
 
-            placeholder="Ask me anything..."
+            placeholder="Ask anything: attendance, syllabus, results..."
 
             autocomplete="off"
 
-            onkeypress="if(event.key==='Enter'){sendMessage()}"
+            onkeydown="if(event.key==='Enter'){sendMessage()}"
 
         >
 
@@ -488,7 +488,7 @@ const message = document.getElementById("message");
    SELECTED ACADEMIC YEAR
 =================================================== */
 
-let selectedAcademicYear = null;
+let selectedAcademicYear = null; function getDefaultAcademicYear() { return document.querySelector("#globalYearSelect")?.value || new URLSearchParams(window.location.search).get("year") || "2025-26"; } function syncYearChipUI(year) { document.querySelectorAll("#academicYearOptions .academic-year-chip").forEach((button) => { const isSelected = Boolean(year) && Boolean(button.getAttribute("onclick")?.includes(`'${year}'`)); button.classList.toggle("is-selected", isSelected); button.setAttribute("aria-pressed", String(isSelected)); }); }
 /* ===================================================
    SELECT ACADEMIC YEAR
 =================================================== */
@@ -570,56 +570,7 @@ async function sendMessage() {
 
     }
 
-    addUserMessage(text);
-
-    message.value = "";
-
-    if (sendBtn) sendBtn.disabled = true;
-
-    try {
-
-        showTyping();
-
-        let requestText = text;
-
-        if (
-            selectedAcademicYear &&
-            !yearMatch
-        ) {
-
-            requestText =
-                `${text} ${selectedAcademicYear}`;
-
-        }
-
-        const res = await fetch("/api/chat", {
-
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                message: requestText
-            })
-
-        });
-
-        if (!res.ok) {
-            let errorMessage = `❌ Something went wrong (HTTP ${res.status}). Please try again.`;
-            try {
-                const errData = await res.json();
-                if (errData && errData.reply) {
-                    errorMessage = errData.reply;
-                }
-            } catch (parseErr) {
-                // Non-JSON error response; keep friendly fallback message
-            }
-            hideTyping();
-            addBotMessage(errorMessage);
-            return;
-        }
+    if (yearMatch) { syncYearChipUI(selectedAcademicYear); } else if (!selectedAcademicYear) { selectedAcademicYear = getDefaultAcademicYear(); syncYearChipUI(selectedAcademicYear); }
 
         let data = null;
         try {
@@ -723,15 +674,7 @@ function scrollBottom(){
 }
 function sendQuick(text) {
 
-    if (!selectedAcademicYear) {
-
-        addBotMessage(
-            "📅 Please select your Academic Year first."
-        );
-
-        return;
-
-    }
+    if (!selectedAcademicYear) { selectedAcademicYear = getDefaultAcademicYear(); syncYearChipUI(selectedAcademicYear); }
 
     message.value = text;
 
