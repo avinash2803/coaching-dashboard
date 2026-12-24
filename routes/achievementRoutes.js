@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import Achievement from "../models/achievement.js";
 import Student from "../models/student.js";
 import Dashboardstats from "../models/dashboardstats.js";
+import adminAuth from "../middleware/adminAuth.js";
 
 function buildEmploymentSummary(achievements) {
 
@@ -14,12 +15,14 @@ function buildEmploymentSummary(achievements) {
 
         if (item.type !== "EMPLOYMENT") return;
 
+        if (!item.studentId?._id) return;
+
         uniqueStudents.add(item.studentId._id.toString());
 
-        const category = item.category.trim();
+        const category = (item.category || "").trim();
 
-departmentMap[category] =
-    (departmentMap[category] || 0) + 1;
+        departmentMap[category] =
+            (departmentMap[category] || 0) + 1;
 
     });
 
@@ -57,12 +60,12 @@ function buildQualificationSummary(achievements) {
         if (item.type !== "QUALIFICATION") return;
 
         if (!item.studentId?._id) {
-    console.log("Missing student reference in achievement:", item._id, "year:", item.year);
-    return;
-}
-uniqueStudents.add(item.studentId._id.toString());
+            console.log("Missing student reference in achievement:", item._id, "year:", item.year);
+            return;
+        }
+        uniqueStudents.add(item.studentId._id.toString());
 
-        const category = item.category.trim();
+        const category = (item.category || "").trim();
 
         examMap[category] =
             (examMap[category] || 0) + 1;
@@ -90,7 +93,7 @@ uniqueStudents.add(item.studentId._id.toString());
 }
 
 // 👉 SHOW ADD FORM
-router.get("/add", async (req, res) => {
+router.get("/add", adminAuth, async (req, res) => {
   try {
     const students = await Student.find(req.projectFilter);
 
@@ -106,16 +109,22 @@ router.get("/add", async (req, res) => {
 
 
 // 👉 SAVE ACHIEVEMENT
-router.post("/add", async (req, res) => {
+router.post("/add", adminAuth, async (req, res) => {
   try {
     const { studentId, type, category, year } = req.body;
 
-await Achievement.create({ project: req.projectSlug,
-    studentId: new mongoose.Types.ObjectId(studentId),
-    type,
-    category,
-    year
-});
+    const student = await Student.findOne({ _id: studentId, ...req.projectFilter });
+    if (!student) {
+      return res.status(404).send("Student not found");
+    }
+
+    await Achievement.create({
+      project: req.projectSlug,
+      studentId: new mongoose.Types.ObjectId(studentId),
+      type,
+      category,
+      year
+    });
 
     res.redirect("/achievement/manage");
 
@@ -131,85 +140,85 @@ router.get("/manage", async (req, res) => {
   try {
     const year = req.query.year || req.selectedYear || "2025-26";
 
-// ================= ACHIEVEMENTS =================
+    // ================= ACHIEVEMENTS =================
 
-const rawAchievements =
-  year === "all"
-    ? await Achievement.find(req.projectFilter).populate("studentId").lean()
-    : await Achievement.find({ ...req.projectFilter, year }).populate("studentId").lean();
+    const rawAchievements =
+      year === "all"
+        ? await Achievement.find(req.projectFilter).populate("studentId").lean()
+        : await Achievement.find({ ...req.projectFilter, year }).populate("studentId").lean();
 
-const studentMap = {};
+    const studentMap = {};
 
-rawAchievements.forEach(item => {
+    rawAchievements.forEach(item => {
 
-    const id = item.studentId?._id?.toString();
+        const id = item.studentId?._id?.toString();
 
-    if (!id) return;
+        if (!id) return;
 
-    if (!studentMap[id]) {
+        if (!studentMap[id]) {
 
-        studentMap[id] = {
+            studentMap[id] = {
 
-            _id: id,
+                _id: id,
 
-            studentId: item.studentId,
+                studentId: item.studentId,
 
-            employment: [],
+                employment: [],
 
-            qualification: []
+                qualification: []
 
-        };
+            };
+
+        }
+
+        if (item.type === "EMPLOYMENT") {
+
+            studentMap[id].employment.push(item.category);
+
+        }
+
+        if (item.type === "QUALIFICATION") {
+
+            studentMap[id].qualification.push(item.category);
+
+        }
+
+    });
+
+    const achievements = Object.values(studentMap);
+
+    // ================= DASHBOARD STATS =================
+
+    // Get dashboard data for the selected year
+    let stats = {};
+
+    if (year === "all") {
+
+        stats = await Dashboardstats.findOne({ ...req.projectFilter, year: "2025-26" }).lean() || {};
+
+    } else {
+
+        stats = await Dashboardstats.findOne({ ...req.projectFilter, year }).lean() || {};
 
     }
 
-    if (item.type === "EMPLOYMENT") {
+    // Count students directly from Student collection
+    const totalStudents =
+        year === "all"
+            ? await Student.countDocuments(req.projectFilter)
+            : await Student.countDocuments({ ...req.projectFilter, year });
 
-        studentMap[id].employment.push(item.category);
+    // Make sure stats.students exists
+    stats.students = stats.students || {};
 
-    }
+    // Use actual Student collection count
+    stats.students.total = totalStudents;
 
-    if (item.type === "QUALIFICATION") {
+    // ================= AUTO EMPLOYMENT =================
 
-        studentMap[id].qualification.push(item.category);
-
-    }
-
-});
-
-const achievements = Object.values(studentMap);
-
-// ================= DASHBOARD STATS =================
-
-// Get dashboard data for the selected year
-let stats = {};
-
-if (year === "all") {
-
-    stats = await Dashboardstats.findOne({ ...req.projectFilter, year: "2025-26" }).lean() || {};
-
-} else {
-
-    stats = await Dashboardstats.findOne({ ...req.projectFilter, year }).lean() || {};
-
-}
-
-// Count students directly from Student collection
-const totalStudents =
-    year === "all"
-        ? await Student.countDocuments(req.projectFilter)
-        : await Student.countDocuments({ ...req.projectFilter, year });
-
-// Make sure stats.students exists
-stats.students = stats.students || {};
-
-// Use actual Student collection count
-stats.students.total = totalStudents;
-
-// ================= AUTO EMPLOYMENT =================
-
-const employmentSummary = buildEmploymentSummary(rawAchievements);
-const qualificationSummary =
-buildQualificationSummary(rawAchievements);
+    const employmentSummary = buildEmploymentSummary(rawAchievements);
+    const qualificationSummary =
+    buildQualificationSummary(rawAchievements);
 
     res.render("admin/manage-achievement", {
       year,
@@ -217,7 +226,7 @@ buildQualificationSummary(rawAchievements);
       stats,
       employmentSummary,
       qualificationSummary
-});
+    });
 
   } catch (err) {
     console.error("ERROR IN /achievement/manage:", err);
@@ -227,31 +236,32 @@ buildQualificationSummary(rawAchievements);
 
 
 // 👉 SAVE DASHBOARD STATS
-router.post("/admin/save-dashboard-stats", async (req, res) => {
+router.post("/admin/save-dashboard-stats", adminAuth, async (req, res) => {
   try {
     const {
-  year,
-  students,
-  qualified,
-  employment,
-  achievementNote
-} = req.body;
+      year,
+      students,
+      qualified,
+      employment,
+      achievementNote
+    } = req.body;
 
-// ✅ SAVE DIRECTLY (same format as frontend)
-await Dashboardstats.findOneAndUpdate(
-  { ...req.projectFilter, year },
-  {
-    project: req.projectSlug, students: {
-      total: Number(students?.total) || 0,
-      boys: Number(students?.boys) || 0,
-      girls: Number(students?.girls) || 0
-    },
-    qualified: qualified || [],
-employment: employment || [],
-achievementNote: achievementNote || ""
-  },
-  { upsert: true }
-);
+    // ✅ SAVE DIRECTLY (same format as frontend)
+    await Dashboardstats.findOneAndUpdate(
+      { ...req.projectFilter, year },
+      {
+        project: req.projectSlug,
+        students: {
+          total: Number(students?.total) || 0,
+          boys: Number(students?.boys) || 0,
+          girls: Number(students?.girls) || 0
+        },
+        qualified: qualified || [],
+        employment: employment || [],
+        achievementNote: achievementNote || ""
+      },
+      { upsert: true }
+    );
     res.send("Dashboard Saved");
 
   } catch (err) {
