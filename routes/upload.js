@@ -21,6 +21,7 @@ mongoose.connection.once("open", () => {
 
 const upload = multer({
   storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) {
       cb(null, true);
@@ -37,23 +38,26 @@ router.post("/", upload.single("photo"), async (req, res) => {
 
   const { studentId, successId } = req.body;
 
+  if (studentId && !mongoose.Types.ObjectId.isValid(studentId)) {
+    return res.status(400).json({ error: "Invalid studentId format" });
+  }
+  if (successId && !mongoose.Types.ObjectId.isValid(successId)) {
+    return res.status(400).json({ error: "Invalid successId format" });
+  }
+
   try {
     let doc = null;
-    if (studentId) doc = await Student.findById(studentId);
-    else if (successId) doc = await Success.findById(successId);
+    if (studentId) {
+      doc = await Student.findOne({ _id: studentId, ...req.projectFilter });
+    } else if (successId) {
+      doc = await Success.findOne({ _id: successId, ...req.projectFilter });
+    }
 
     if (!doc) {
       return res.status(404).json({ error: "Record not found" });
     }
 
-    if (doc.photoId) {
-      await deleteFromR2(`photos/${doc.photoId.toString()}.jpg`);
-      if (gfs) {
-        try {
-          await gfs.delete(new mongoose.Types.ObjectId(doc.photoId));
-        } catch {}
-      }
-    }
+    const oldPhotoId = doc.photoId ? doc.photoId.toString() : null;
 
     const compressedImage = await sharp(req.file.buffer)
       .resize(400, 400, { fit: "cover" })
@@ -66,6 +70,19 @@ router.post("/", upload.single("photo"), async (req, res) => {
 
     doc.photoId = fileId;
     await doc.save();
+
+    if (oldPhotoId) {
+      try {
+        await deleteFromR2(`photos/${oldPhotoId}.jpg`);
+      } catch (cleanupErr) {
+        console.error("Old R2 photo cleanup error:", cleanupErr);
+      }
+      if (gfs) {
+        try {
+          await gfs.delete(new mongoose.Types.ObjectId(oldPhotoId));
+        } catch {}
+      }
+    }
 
     res.json({
       fileId: fileId.toString(),
@@ -96,7 +113,9 @@ router.get("/:id", async (req, res) => {
     const fileId = new mongoose.Types.ObjectId(req.params.id);
     const downloadStream = gfs.openDownloadStream(fileId);
     downloadStream.on("error", () => {
-      res.status(404).json({ error: "File not found" });
+      if (!res.headersSent) {
+        res.status(404).json({ error: "File not found" });
+      }
     });
 
     res.set("Content-Type", "image/jpeg");
