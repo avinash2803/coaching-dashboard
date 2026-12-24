@@ -1156,11 +1156,11 @@ color:white;
 
         inset: 0;
 
-        width: 100vw;
+        width: calc(100vw - 16px); right: 8px; bottom: 8px; top: auto; height: 78vh; max-height: 78vh;
 
-        height: 100dvh;
+        height: 78vh;
 
-        max-height: 100dvh;
+        max-height: 78vh;
 
         top: 0;
 
@@ -1351,8 +1351,8 @@ color:white;
 
 /* FINAL COMPACT LAYOUT OVERRIDES */
 #chatContainer.chat-container {
-    width: min(400px, calc(100vw - 16px));
-    height: min(620px, calc(100dvh - 24px));
+    width: 390px; max-width: calc(100vw - 24px);
+    height: 560px; max-height: 82vh;
     max-height: calc(100dvh - 24px);
     top: 12px;
     right: 8px;
@@ -1439,7 +1439,7 @@ color:white;
 #chatContainer .chat-chip,
 #chatContainer .quick-actions button {
     min-height: 32px;
-    padding: 7px 10px;
+    padding: 10px 14px;
     font-size: 12px;
     line-height: 1.2;
 }
@@ -1451,8 +1451,8 @@ color:white;
 #chatContainer .bot-message,
 #chatContainer .user-message {
     font-size: 13px;
-    line-height: 1.45;
-    padding: 7px 10px;
+    line-height: 1.5; font-size: 13.5px;
+    padding: 10px 14px;
     margin-bottom: 8px;
 }
 
@@ -1491,9 +1491,9 @@ color:white;
 @media (max-width: 600px) {
     #chatContainer.chat-container {
         inset: 0;
-        width: 100vw;
-        height: 100dvh;
-        max-height: 100dvh;
+        width: calc(100vw - 16px); right: 8px; bottom: 8px; top: auto; height: 78vh; max-height: 78vh;
+        height: 78vh;
+        max-height: 78vh;
         top: 0;
         right: 0;
         bottom: 0;

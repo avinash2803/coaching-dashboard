@@ -4,9 +4,9 @@
 #chatContainer.chat-container {
     display: none;
     flex-direction: column;
-    width: min(500px, calc(100vw - 24px));
-    height: min(720px, calc(100dvh - 24px));
-    max-height: calc(100dvh - 24px);
+    width: 390px; max-width: calc(100vw - 24px);
+    height: 560px;
+    max-height: 82vh;
     overflow: hidden;
     border-radius: 24px;
     box-sizing: border-box;
@@ -115,7 +115,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
 }
 
 #chatContainer .chat-chip,
@@ -192,18 +192,18 @@
 #chatContainer .user-message,
 #chatContainer .bot-message {
     max-width: 92%;
-    overflow-wrap: anywhere;
+    padding: 10px 14px; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere;
     box-sizing: border-box;
 }
 
 @media (max-width: 600px) {
     #chatContainer.chat-container {
         position: fixed;
-        inset: 0;
-        width: 100vw;
-        height: 100dvh;
-        max-height: 100dvh;
-        border-radius: 0;
+        top: auto; right: 8px; bottom: 8px;
+        width: calc(100vw - 16px);
+        height: 78vh;
+        max-height: 78vh;
+        border-radius: 16px;
         margin: 0;
     }
 
@@ -407,7 +407,7 @@
 
                 <button onclick="sendQuick('Achievements')">
 
-                    🏆Achievements
+                    🏆 Achievements
 
                 </button>
 
@@ -453,11 +453,11 @@
 
             type="text"
 
-            placeholder="Ask me anything..."
+            placeholder="Ask anything: attendance, syllabus, results..."
 
             autocomplete="off"
 
-            onkeypress="if(event.key==='Enter'){sendMessage()}"
+            onkeydown="if(event.key==='Enter'){sendMessage()}"
 
         >
 
@@ -488,7 +488,7 @@ const message = document.getElementById("message");
    SELECTED ACADEMIC YEAR
 =================================================== */
 
-let selectedAcademicYear = null;
+let selectedAcademicYear = null; function getDefaultAcademicYear() { return document.querySelector("#globalYearSelect")?.value || new URLSearchParams(window.location.search).get("year") || "2025-26"; } function syncYearChipUI(year) { document.querySelectorAll("#academicYearOptions .academic-year-chip").forEach((button) => { const isSelected = Boolean(year) && Boolean(button.getAttribute("onclick")?.includes(`'${year}'`)); button.classList.toggle("is-selected", isSelected); button.setAttribute("aria-pressed", String(isSelected)); }); }
 /* ===================================================
    SELECT ACADEMIC YEAR
 =================================================== */
@@ -553,6 +553,8 @@ async function sendMessage() {
 
     if (!text) return;
 
+    const sendBtn = document.getElementById("sendBtn");
+    if (sendBtn && sendBtn.disabled) return;
 
     /* ===================================================
        CHECK IF USER SELECTED AN ACADEMIC YEAR
@@ -568,74 +570,23 @@ async function sendMessage() {
 
     }
 
+    if (yearMatch) { syncYearChipUI(selectedAcademicYear); } else if (!selectedAcademicYear) { selectedAcademicYear = getDefaultAcademicYear(); syncYearChipUI(selectedAcademicYear); } addUserMessage(text); message.value = ""; if (sendBtn) sendBtn.disabled = true; try { showTyping(); let requestText = text; if (selectedAcademicYear && !yearMatch) { requestText = `${text} ${selectedAcademicYear}`; } const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: requestText }) }); if (!res.ok) { let errorMessage = `❌ Something went wrong (HTTP ${res.status}). Please try again.`; try { const errData = await res.json(); if (errData && errData.reply) { errorMessage = errData.reply; } } catch (parseErr) {} hideTyping(); addBotMessage(errorMessage); return; }
 
-    addUserMessage(text);
-
-    message.value = "";
-
-
-    try {
-
-        showTyping();
-
-
-        /*
-           Send selected academic year along with
-           every question.
-
-           Example:
-
-           User types:
-           Enrollment
-
-           Backend receives:
-           Enrollment 2025-26
-        */
-
-        let requestText = text;
-
-        if (
-            selectedAcademicYear &&
-            !yearMatch
-        ) {
-
-            requestText =
-                `${text} ${selectedAcademicYear}`;
-
+        let data = null;
+        try {
+            data = await res.json();
+        } catch (parseErr) {
+            hideTyping();
+            addBotMessage("❌ Received an invalid response from the server.");
+            return;
         }
-
-
-        const res = await fetch("/api/chat", {
-
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-
-                message: requestText
-
-            })
-
-        });
-
-
-        const data = await res.json();
-
 
         hideTyping();
 
-
         addBotMessage(
-
-            data.reply,
-
-            data.suggestions || []
-
+            data && data.reply,
+            data && Array.isArray(data.suggestions) ? data.suggestions : []
         );
-
 
     } catch (err) {
 
@@ -644,6 +595,10 @@ async function sendMessage() {
         addBotMessage(
             "❌ Unable to connect to AI."
         );
+
+    } finally {
+
+        if (sendBtn) sendBtn.disabled = false;
 
     }
 
@@ -657,48 +612,39 @@ function addUserMessage(text) {
 }
 
 function addBotMessage(reply, suggestions = []) {
+    const bubble = document.createElement("div");
+    bubble.className = "bot-message";
 
-    let html = `
-        <div class="bot-message">
-            ${String(reply ?? "").replace(/\n/g, "<br>")}
-    `;
+    const lines = String(reply ?? "").split("\n");
+    lines.forEach((line, index) => {
+        if (index > 0) {
+            bubble.appendChild(document.createElement("br"));
+        }
+        bubble.appendChild(document.createTextNode(line));
+    });
 
-    if (suggestions.length) {
+    const validSuggestions = Array.isArray(suggestions)
+        ? suggestions.filter(item => item && !String(item).includes("null"))
+        : [];
 
-        html += `
-            <div class="chat-suggestions">
-        `;
+    if (validSuggestions.length) {
+        const suggestionsContainer = document.createElement("div");
+        suggestionsContainer.className = "chat-suggestions";
 
-        suggestions
-            .filter(item => item && !String(item).includes("null"))
-            .forEach(item => {
+        validSuggestions.forEach(item => {
+            const label = String(item);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "chat-chip";
+            btn.textContent = label;
+            btn.addEventListener("click", () => sendQuick(label));
+            suggestionsContainer.appendChild(btn);
+        });
 
-                const safeItem = String(item)
-                    .replace(/\\/g, "\\\\")
-                    .replace(/'/g, "\\'");
-
-                html += `
-                    <button
-                        type="button"
-                        class="chat-chip"
-                        onclick="sendQuick('${safeItem}')">
-                        ${item}
-                    </button>
-                `;
-
-            });
-
-        html += `
-            </div>
-        `;
+        bubble.appendChild(suggestionsContainer);
     }
 
-    html += `
-        </div>
-    `;
-
-    messages.insertAdjacentHTML("beforeend", html);
-
+    messages.appendChild(bubble);
     scrollBottom();
 }
 
@@ -728,15 +674,7 @@ function scrollBottom(){
 }
 function sendQuick(text) {
 
-    if (!selectedAcademicYear) {
-
-        addBotMessage(
-            "📅 Please select your Academic Year first."
-        );
-
-        return;
-
-    }
+    if (!selectedAcademicYear) { selectedAcademicYear = getDefaultAcademicYear(); syncYearChipUI(selectedAcademicYear); }
 
     message.value = text;
 
