@@ -61,7 +61,11 @@ mockTests: {
   type: Object,
   default: {}
 },
-
+mainsTests: {
+  type: Object,
+  default: {}
+},
+  
 remarks: String
 
 });
