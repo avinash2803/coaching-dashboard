@@ -275,7 +275,7 @@ const employmentSummary =
     buildEmploymentSummary(achievementData);
 
 const qualificationSummary =
-    buildQualificationSummary(achievementData);
+    buildQualificationSummary(achievementData); let _allYearAchievementData = allYears ? achievementData : null; const getAllYearAchievementData = async () => { if (!_allYearAchievementData) { _allYearAchievementData = await Achievement.find({ ...req.projectFilter }); } return _allYearAchievementData; };
 
     const cgpscProgress =
         await mongoose.connection
@@ -602,9 +602,18 @@ Academic Year : ${year}`
    QUALIFICATION
 =================================================== */
 
-const exam = qualificationSummary.exams.find(e =>
-    (() => { const normExam = normalizeMatch(e.name); return normExam && (normalizedMessage.includes(normExam) || (normExam.split(" ").length > 1 && normExam.includes(normalizedMessage) && normalizedMessage.length >= 3)); })()
-);
+const matchExam = e => { const normExam = normalizeMatch(e.name); return normExam && (normalizedMessage.includes(normExam) || (normExam.split(" ").length > 1 && normExam.includes(normalizedMessage) && normalizedMessage.length >= 3)); };
+let exam = qualificationSummary.exams.find(matchExam);
+let examUsedAllYearsFallback = false;
+if (!exam && !allYears) {
+    const allYearAchievementData = await getAllYearAchievementData();
+    const allQualSummary = buildQualificationSummary(allYearAchievementData);
+    const fallbackExam = allQualSummary.exams.find(matchExam);
+    if (fallbackExam) {
+        exam = fallbackExam;
+        examUsedAllYearsFallback = true;
+    }
+}
 
 if (
 
@@ -626,7 +635,7 @@ if (
 
     ...req.projectFilter,
 
-    ...(allYears ? {} : { year }),
+    ...((allYears || examUsedAllYearsFallback) ? {} : { year }),
 
     type: "QUALIFICATION",
 
@@ -634,7 +643,8 @@ if (
 
 }).populate("studentId", "name");
 
-    let reply = `🎯 ${exam.name} Qualified Students
+    let reply = `🎯 ${exam.name} Qualified Students${examUsedAllYearsFallback ? "
+Academic Year: All Years (No records in " + year + ")" : ""}
 ────────────────────
 
 `;
@@ -815,9 +825,18 @@ ${latest.title || latest.notice || latest.message}`
    EMPLOYMENT
 =================================================== */
 
-const department = employmentSummary.departments.find(dep =>
-    (() => { const normDep = normalizeMatch(dep.name); return normDep && (normalizedMessage.includes(normDep) || (normDep.split(" ").length > 1 && normDep.includes(normalizedMessage) && normalizedMessage.length >= 3)); })()
-);
+const matchDepartment = dep => { const normDep = normalizeMatch(dep.name); return normDep && (normalizedMessage.includes(normDep) || (normDep.split(" ").length > 1 && normDep.includes(normalizedMessage) && normalizedMessage.length >= 3)); };
+let department = employmentSummary.departments.find(matchDepartment);
+let departmentUsedAllYearsFallback = false;
+if (!department && !allYears) {
+    const allYearAchievementData = await getAllYearAchievementData();
+    const allEmpSummary = buildEmploymentSummary(allYearAchievementData);
+    const fallbackDepartment = allEmpSummary.departments.find(matchDepartment);
+    if (fallbackDepartment) {
+        department = fallbackDepartment;
+        departmentUsedAllYearsFallback = true;
+    }
+}
 
 if (
 
@@ -839,7 +858,7 @@ if (
 
     ...req.projectFilter,
 
-    ...(allYears ? {} : { year }),
+    ...((allYears || departmentUsedAllYearsFallback) ? {} : { year }),
 
     type: "EMPLOYMENT",
 
@@ -847,7 +866,8 @@ if (
 
 }).populate("studentId", "name");
 
-    let reply = `💼 ${department.name}
+    let reply = `💼 ${department.name}${departmentUsedAllYearsFallback ? "
+Academic Year: All Years (No records in " + year + ")" : ""}
 ────────────────────
 
 `;
@@ -1073,8 +1093,23 @@ Classes : ${s.executed}/${s.planned}`
 )
 .join("\n\n");
 const latestNoticeDoc = await Notice.findOne({ ...req.projectFilter, year }).sort({ createdAt: -1 }).lean();
-   const qualificationCountsText = qualificationSummary.exams.length ? qualificationSummary.exams.map(e => `${e.name}: ${e.total}`).join(", ") : "None";
-   const employmentCountsText = employmentSummary.departments.length ? employmentSummary.departments.map(d => `${d.name}: ${d.total}`).join(", ") : "None";
+   let qualificationCountsText = qualificationSummary.exams.length ? qualificationSummary.exams.map(e => e.name + ": " + e.total).join(", ") : "None";
+   let employmentCountsText = employmentSummary.departments.length ? employmentSummary.departments.map(d => d.name + ": " + d.total).join(", ") : "None";
+   if (!allYears && (qualificationCountsText === "None" || employmentCountsText === "None")) {
+       const allYearAchievementData = await getAllYearAchievementData();
+       if (qualificationCountsText === "None") {
+           const allQualSummary = buildQualificationSummary(allYearAchievementData);
+           if (allQualSummary.exams.length) {
+               qualificationCountsText = allQualSummary.exams.map(e => e.name + ": " + e.total).join(", ") + " (All Years)";
+           }
+       }
+       if (employmentCountsText === "None") {
+           const allEmpSummary = buildEmploymentSummary(allYearAchievementData);
+           if (allEmpSummary.departments.length) {
+               employmentCountsText = allEmpSummary.departments.map(d => d.name + ": " + d.total).join(", ") + " (All Years)";
+           }
+       }
+   }
    const latestNoticeTitle = latestNoticeDoc?.title || "None";
    
 const systemContext = `
