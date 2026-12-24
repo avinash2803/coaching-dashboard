@@ -136,12 +136,12 @@ app.put("/api/students/:id/tests", adminAuth, async (req, res) => {
     console.log("Saving tests for student:", studentId);
     console.log("Tests:", tests);
 
-    const updated = await Student.findByIdAndUpdate(
-      studentId,
+    const updated = await Student.findOneAndUpdate(
+      { _id: studentId, ...req.projectFilter },
       { tests: tests },
       { new: true }
     );
-
+    if (!updated) return res.status(404).json({ error: "Student not found" });
     res.json(updated);
 
   } catch (err) {

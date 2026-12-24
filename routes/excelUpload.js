@@ -6,14 +6,14 @@ import Student from "../models/student.js";
 import adminAuth from "../middleware/adminAuth.js";
 
 const router = express.Router();
-const upload = multer({ dest: "uploads/" });
+const upload = multer({ dest: "uploads/", limits: { fileSize: 10 * 1024 * 1024 } });
 const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /* ================= TEST UPLOAD ================= */
 
 /* ================= TEST UPLOAD ================= */
 
-router.post("/upload-tests", upload.single("file"), async (req, res) => {
+router.post("/upload-tests", adminAuth, upload.single("file"), async (req, res) => {
   try {
     let { testName, subject, fullMarks, testType, batch } = req.body;
     const year = String(req.body.year).split("(")[0].trim();

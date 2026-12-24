@@ -26,7 +26,7 @@ router.post("/import", adminAuth, async (req, res) => {
 });
 
 /* CREATE */
-router.post("/", async (req, res) => {
+router.post("/", adminAuth, async (req, res) => {
   const student = await Student.create({ ...req.body, project: req.projectSlug });
   res.json(student);
 });
