@@ -1,0 +1,183 @@
+<%- include("../partials/header") %>
+
+<div class="container py-4" style="margin-top:90px;max-width:1040px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h2 class="mb-0">Manage Home Page</h2>
+      <small class="text-muted">
+        Editing: <strong><%= (typeof currentProject !== 'undefined' && currentProject) ? currentProject.name : homeContent.project %></strong>
+      </small>
+    </div>
+    <a href="/admin/dashboard" class="btn btn-outline-secondary btn-sm">&larr; Back to Admin Dashboard</a>
+  </div>
+
+  <% if (msg) { %>
+    <div class="alert alert-<%= type === 'danger' ? 'danger' : 'success' %> alert-dismissible fade show" role="alert">
+      <%= msg %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+
+  <!-- 1. HERO TEXT -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white fw-semibold">1. Hero Text</div>
+    <div class="card-body">
+      <form method="POST" action="/admin/manage-home/hero-text">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Top Badge Tag</label>
+          <input type="text" name="heroTag" class="form-control" value="<%= homeContent.heroTag %>" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Main Heading</label>
+          <textarea name="heroTitle" class="form-control" rows="2" required><%= homeContent.heroTitle %></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Subtitle / Description</label>
+          <textarea name="heroSubtitle" class="form-control" rows="3" required><%= homeContent.heroSubtitle %></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Bottom Initiative Line</label>
+          <input type="text" name="heroInitiative" class="form-control" value="<%= homeContent.heroInitiative %>" required>
+        </div>
+        <button type="submit" class="btn btn-success">Save Hero Text</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. HERO BANNER SLIDES -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-success text-white fw-semibold">2. Hero Banners (Slides)</div>
+    <div class="card-body">
+      <div class="row g-3 mb-4">
+        <% homeContent.heroSlides.forEach((slide, idx) => { %>
+          <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+              <div style="height:170px;border-radius:10px;background-image:url('<%= slide.imageUrl %>');background-size:cover;background-position:center <%= (typeof slide.posY === 'number' ? slide.posY : 35) %>%;border:1px solid #e2e8f0;" class="mb-2"></div>
+              <form method="POST" action="/admin/manage-home/hero-slides/update/<%= idx %>" enctype="multipart/form-data">
+                <label class="form-label small fw-semibold mb-1">Vertical Position: <span id="posLabel-<%= idx %>"><%= (typeof slide.posY === 'number' ? slide.posY : 35) %>%</span></label>
+                <input type="range" name="posY" min="0" max="100" value="<%= (typeof slide.posY === 'number' ? slide.posY : 35) %>" class="form-range mb-2" oninput="document.getElementById('posLabel-<%= idx %>').textContent = this.value + '%';">
+                <label class="form-label small mb-1">Replace Image (optional)</label>
+                <input type="file" name="image" accept="image/*" class="form-control form-control-sm mb-2">
+                <div class="d-flex gap-2">
+                  <button type="submit" class="btn btn-primary btn-sm">Update</button>
+              </form>
+              <% if (homeContent.heroSlides.length > 1) { %>
+                <form method="POST" action="/admin/manage-home/hero-slides/delete/<%= idx %>" onsubmit="return confirm('Delete this hero banner?');">
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                </form>
+              <% } %>
+                </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+
+      <hr>
+      <h6 class="fw-semibold">+ Add New Hero Banner</h6>
+      <form method="POST" action="/admin/manage-home/hero-slides/add" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <div class="col-md-6">
+          <label class="form-label small">Choose Image</label>
+          <input type="file" name="image" accept="image/*" class="form-control" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Vertical Position (%)</label>
+          <input type="number" name="posY" min="0" max="100" value="35" class="form-control">
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-success w-100">Add Hero Banner</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. STATS BELOW HERO -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white fw-semibold">3. Stats Cards Below Hero</div>
+    <div class="card-body">
+      <form method="POST" action="/admin/manage-home/stats" id="statsForm">
+        <div id="statsRows">
+          <% homeContent.stats.forEach((st) => { %>
+            <div class="row g-2 mb-2 align-items-center stat-row">
+              <div class="col-2 col-md-2">
+                <input type="text" name="icon" class="form-control text-center" value="<%= st.icon %>" placeholder="🎓">
+              </div>
+              <div class="col-3 col-md-2">
+                <input type="number" name="target" min="0" class="form-control" value="<%= st.target %>" placeholder="250" required>
+              </div>
+              <div class="col-5 col-md-6">
+                <input type="text" name="label" class="form-control" value="<%= st.label %>" placeholder="Aspirants Mentored" required>
+              </div>
+              <div class="col-2 col-md-2">
+                <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="this.closest('.stat-row').remove();">Remove</button>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <button type="button" class="btn btn-outline-primary btn-sm" onclick="addStatRow();">+ Add Stat Card</button>
+          <button type="submit" class="btn btn-success">Save All Stats</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. LEARNING ENVIRONMENT -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-info text-dark fw-semibold">4. Our Learning Environment</div>
+    <div class="card-body">
+      <div class="row g-3 mb-4">
+        <% homeContent.envCards.forEach((card, idx) => { %>
+          <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+              <img src="<%= card.imageUrl %>" alt="<%= card.caption %>" style="width:100%;height:170px;object-fit:cover;border-radius:10px;" class="mb-2">
+              <form method="POST" action="/admin/manage-home/env/update/<%= idx %>" enctype="multipart/form-data">
+                <label class="form-label small fw-semibold mb-1">Caption</label>
+                <input type="text" name="caption" class="form-control form-control-sm mb-2" value="<%= card.caption %>" required>
+                <label class="form-label small mb-1">Replace Photo (optional)</label>
+                <input type="file" name="image" accept="image/*" class="form-control form-control-sm mb-2">
+                <div class="d-flex gap-2">
+                  <button type="submit" class="btn btn-primary btn-sm">Update</button>
+              </form>
+              <form method="POST" action="/admin/manage-home/env/delete/<%= idx %>" onsubmit="return confirm('Delete this card?');">
+                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+              </form>
+                </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+
+      <hr>
+      <h6 class="fw-semibold">+ Add Learning Environment Card</h6>
+      <form method="POST" action="/admin/manage-home/env/add" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <div class="col-md-5">
+          <label class="form-label small">Choose Photo</label>
+          <input type="file" name="image" accept="image/*" class="form-control" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small">Caption</label>
+          <input type="text" name="caption" class="form-control" placeholder="e.g. Modern Library" required>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-success w-100">Add Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function addStatRow() {
+  const row = document.createElement("div");
+  row.className = "row g-2 mb-2 align-items-center stat-row";
+  row.innerHTML = `
+    <div class="col-2 col-md-2"><input type="text" name="icon" class="form-control text-center" value="📌" placeholder="Icon"></div>
+    <div class="col-3 col-md-2"><input type="number" name="target" min="0" class="form-control" value="0" placeholder="Number" required></div>
+    <div class="col-5 col-md-6"><input type="text" name="label" class="form-control" value="" placeholder="Label" required></div>
+    <div class="col-2 col-md-2"><button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="this.closest('.stat-row').remove();">Remove</button></div>
+  `;
+  document.getElementById("statsRows").appendChild(row);
+}
+</script>
+
+<%- include("../partials/footer") %>
