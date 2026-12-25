@@ -601,7 +601,8 @@ Academic Year : ${year}`
 /* ===================================================
    QUALIFICATION
 =================================================== */
-
+const isGeneralExamInfoQuery = /\b(syllabus|pattern|eligibility|preparation|prepare|strategy|books|study|routine|cutoff|cut off|tips|how to)\b/.test(message);
+   
 const matchExam = e => { const normExam = normalizeMatch(e.name); return normExam && (normalizedMessage.includes(normExam) || (normExam.split(" ").length > 1 && normExam.includes(normalizedMessage) && normalizedMessage.length >= 3)); };
 let exam = qualificationSummary.exams.find(matchExam);
 let examUsedAllYearsFallback = false;
@@ -629,7 +630,7 @@ if (
 
 ) {
 
-    if (exam) {
+    if (exam && !isGeneralExamInfoQuery) {
 
     const students = await Achievement.find({
 
@@ -851,7 +852,7 @@ if (
 
 ) {
 
-    if (department) {
+    if (department && !isGeneralExamInfoQuery) {
 
    const students = await Achievement.find({
 
@@ -1064,7 +1065,7 @@ ${subjects.join("\n")}`
    FAQ SEARCH
 =================================================== */
 
-for (const faq of faqs) {
+for (const faq of (isGeneralExamInfoQuery && message.includes("syllabus") ? [] : faqs)) {
 
     const found = faq.keywords.some(keyword =>
         (keyword || "").trim() && message.includes((keyword || "").trim().toLowerCase())
