@@ -204,7 +204,7 @@ function studentCardDom(student, idx){
   id="photo-${idx}"
 >
     <div class="mb-2"><input type="file" id="photoInput-${idx}" class="form-control form-control-sm" accept="image/*"></div>
-    <div class="help-muted">Upload photo</div>
+    <div class="help-muted">Upload photo</div> ${student.photoId ? `<button type="button" id="cropBtn-${idx}" class="btn btn-outline-secondary btn-sm mt-1">Adjust / Crop</button>` : ''}
   `;
   row.appendChild(colPhoto);
 
@@ -276,31 +276,54 @@ ${renderTestsHtml(student.mockTests)}
   // attach listeners after DOM appended
   setTimeout(()=>{
     // photo upload
-const photoInput = document.getElementById(`photoInput-${idx}`);
+const uploadCroppedPhoto = async (blob, fname) => {
+  const formData = new FormData();
+  formData.append("photo", blob, fname || "student-photo.jpg");
+  formData.append("studentId", student._id);
 
+  const res = await fetch("/api/upload", {
+    method: "POST",
+    body: formData
+  });
+
+  if (!res.ok) throw new Error("Upload failed");
+  const data = await res.json();
+  if (!data || !data.fileId) throw new Error("No fileId returned");
+
+  student.photoId = data.fileId;
+  renderStudents();
+};
+
+const photoInput = document.getElementById(`photoInput-${idx}`);
 if (photoInput) {
-  photoInput.addEventListener("change", async (e) => {
+  photoInput.addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    const formData = new FormData();
-    formData.append("photo", file);
-formData.append("studentId", student._id);
-
-    try {
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData
+    if (typeof window.openPhotoCropper === "function") {
+      window.openPhotoCropper({
+        file,
+        fileName: "student-photo.jpg",
+        onSave: uploadCroppedPhoto,
+        onCancel: () => { photoInput.value = ""; }
       });
+    } else {
+      uploadCroppedPhoto(file, file.name).catch((err) => {
+        console.error(err);
+        alert("Photo upload failed");
+      });
+    }
+  });
+}
 
-      const data = await res.json();
-
-      student.photoId = data.fileId;
-      renderStudents();
-
-    } catch (err) {
-      console.error(err);
-      alert("Photo upload failed");
+const cropBtn = document.getElementById(`cropBtn-${idx}`);
+if (cropBtn && student.photoId) {
+  cropBtn.addEventListener("click", () => {
+    if (typeof window.openPhotoCropper === "function") {
+      window.openPhotoCropper({
+        src: `/api/upload/${student.photoId}`,
+        fileName: "student-photo.jpg",
+        onSave: uploadCroppedPhoto
+      });
     }
   });
 }
