@@ -32,6 +32,7 @@ import chatRoutes from "./routes/chatRoutes.js";
 import staffRoutes from "./routes/staffRoutes.js";
 import projectContext from "./middleware/projectContext.js";
 import homeContentRoutes, { getOrDefaultHomeContent } from "./routes/homeContent.js";
+import feedbackRoutes from "./routes/feedbackRoutes.js";
 
 
 const app = express();
@@ -120,6 +121,7 @@ app.use("/api/chat", chatRoutes);
 app.use("/", authRoutes);
 app.use("/", staffRoutes);
 app.use("/", homeContentRoutes);;
+app.use("/", feedbackRoutes);
 app.use("/api/excel", excelUpload);
 app.use("/", successRoutes);
 app.use("/admin", syllabusRoutes);
@@ -188,10 +190,6 @@ res.render("student")
 
 app.get("/achievements", (req, res) => {
   res.render("achievements");
-});
-
-app.get("/feedback", (req, res) => {
-  res.render("feedback");
 });
 
 app.get("/testimonials", (req, res) => {
