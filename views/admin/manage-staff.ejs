@@ -133,7 +133,7 @@ const statusValue = staffRecord.status || "Active";
         %>
           <tr class="staff-row" data-status="<%= stat %>" data-search="<%= [fullName,item.designation,item.department,item.email,item.phone].filter(Boolean).join(' ').toLowerCase() %>">
             <td><div class="staff-person">
-              <% if(item.photoUrl){ %><img class="staff-avatar" src="<%= item.photoUrl %>" alt=""><% } else { %><span class="staff-avatar"><%= initials %></span><% } %>
+              <% if(item.photoUrl){ %><img class="staff-avatar" src="<%= item.photoUrl %>" alt="<%= item.name %>"><% } else { %><span class="staff-avatar"><%= initials %></span><% } %>
               <div><strong><%= fullName %></strong><% if(item.email){ %><div class="staff-muted" style="font-size:12px"><%= item.email %></div><% } %></div>
             </div></td>
             <td><%= item.designation || "—" %></td>
@@ -141,7 +141,7 @@ const statusValue = staffRecord.status || "Active";
             <td><%= Number(item.experienceYears || 0) %> years</td>
             <td><span class="staff-status <%= stat === 'Active' ? '' : (stat === 'Left' ? 'left' : 'inactive') %>"><%= stat %></span></td>
             <td><div class="staff-actions">
-              <a class="staff-btn secondary" href="/staff/profile/<%= item._id %>">View</a>
+              <% if (item.status === "Active") { %><a class="staff-btn secondary" href="/staff/profile/<%= item._id %>">View</a><% } %>
               <a class="staff-btn secondary" href="/admin/staff/<%= item._id %>/edit">Edit</a>
               <% if(stat === "Active"){ %>
                 <form method="POST" action="/admin/staff/<%= item._id %>/toggle-status" onsubmit="return confirm('Deactivate this staff profile? The record will be retained.');"><button class="staff-btn secondary" type="submit">Deactivate</button></form>
