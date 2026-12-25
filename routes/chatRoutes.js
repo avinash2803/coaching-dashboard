@@ -1269,7 +1269,7 @@ If information is unavailable simply reply:
 Live Qualification counts: ${qualificationCountsText}
 Live Employment counts: ${employmentCountsText}
 Latest notice title: ${latestNoticeTitle}
-Answer strictly using the live BCCP coaching program data above. Be concise, friendly, and accurate. If the user asks about a specific exam or job (like CG Police, CGTET, BSF, etc.), give the exact count from the live data above.
+For any program-specific or website-specific facts and numbers (students, attendance, tests, achievements, jobs like CG Police/BSF, exams like CGTET/CG SI, syllabus, faculty, notices, fees, or location), answer STRICTLY using the live BCCP data above — never invent or guess numbers or claim unavailable details exist. For general exam preparation, study routines, motivation, or study-strategy questions not tied to program stats, give a helpful, concise, practical answer tailored to CGPSC / CG Vyapam aspirants.
 
 `;
 
