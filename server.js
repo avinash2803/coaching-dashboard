@@ -157,6 +157,10 @@ app.put("/api/students/:id/tests", adminAuth, async (req, res) => {
   }
 
 });
+/* Lightweight health check (for uptime monitoring / keeping Render warm) */
+app.get("/health", (_req, res) => {
+  res.status(200).json({ ok: true, ts: Date.now() });
+});
 
 /* Home */
 app.get("/", async (req, res) => {
