@@ -31,6 +31,7 @@ import manageAnalytics from "./routes/manageAnalytics.js";
 import chatRoutes from "./routes/chatRoutes.js";
 import staffRoutes from "./routes/staffRoutes.js";
 import projectContext from "./middleware/projectContext.js";
+import homeContentRoutes, { getOrDefaultHomeContent } from "./routes/homeContent.js";
 
 
 const app = express();
@@ -118,6 +119,7 @@ app.use("/api/students", studentsRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/", authRoutes);
 app.use("/", staffRoutes);
+app.use("/", homeContentRoutes);;
 app.use("/api/excel", excelUpload);
 app.use("/", successRoutes);
 app.use("/admin", syllabusRoutes);
@@ -158,9 +160,9 @@ app.get("/", async (req, res) => {
 
   const notices = await Notice.find(req.projectFilter)
     .sort({ createdAt: -1 });
-
+  const homeContent = await getOrDefaultHomeContent((req.projectFilter && req.projectFilter.project) || req.projectSlug || "bhoramdev");
   res.render("index", {
-    notices
+    notices, homeContent
   });
 
 });
@@ -168,7 +170,8 @@ app.get("/", async (req, res) => {
 ["/bhoramdev", "/maniyari", "/korba"].forEach((routePath) => {
   app.get(routePath, async (req, res) => {
     const notices = await Notice.find(req.projectFilter).sort({ createdAt: -1 });
-    res.render("index", { notices });
+    const homeContent = await getOrDefaultHomeContent((req.projectFilter && req.projectFilter.project) || req.projectSlug || "bhoramdev");
+    res.render("index", { notices, homeContent });
   });
 });
 

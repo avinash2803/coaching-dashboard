@@ -14,29 +14,40 @@
   const contactEmail = proj ? proj.contactEmail : "";
   const mapUrl = proj ? proj.mapUrl : "";
 %>
+<%
+  const hc = (typeof homeContent !== 'undefined' && homeContent) ? homeContent : null;
+  const heroTagText = (hc && hc.heroTag) ? hc.heroTag : "Empowering Rural Youth, Building Brighter Futures";
+  const heroTitleText = (hc && hc.heroTitle) ? hc.heroTitle : "BCCP – Education\nSupport Program";
+  const heroSubtitleText = (hc && hc.heroSubtitle) ? hc.heroSubtitle : "District Level Intervention for Empowering youth through structured academic support, mentorship, and competitive exam preparation.";
+  const heroInitiativeText = (hc && hc.heroInitiative) ? hc.heroInitiative : "An Initiative of BALCO CSR";
+  const heroSlidesList = (hc && Array.isArray(hc.heroSlides) && hc.heroSlides.length > 0)
+    ? hc.heroSlides
+    : [{ imageUrl: "/logos/hero2.jpg?v=3", posY: 35 }, { imageUrl: "/logos/hero3.jpg", posY: 35 }];
+  const statsList = (hc && Array.isArray(hc.stats) && hc.stats.length > 0)
+    ? hc.stats
+    : [
+        { icon: "🎓", target: 250, label: "Aspirants Mentored" },
+        { icon: "🏆", target: 21, label: "Students Selected" },
+        { icon: "👨‍🏫", target: 10, label: "Mentors & Faculty" },
+        { icon: "🏘", target: 25, label: "Community Outreach" }
+      ];
+  const envCardsList = (hc && Array.isArray(hc.envCards) && hc.envCards.length > 0)
+    ? hc.envCards
+    : [
+        { imageUrl: "/images/env1.jpg", caption: "Interactive Classroom Sessions" },
+        { imageUrl: "/images/env2.jpg", caption: "Collaborative Learning Environment" }
+      ];
+%>
 <section class="hero">
-<div class="hero-slide active" style="background-image: url('/logos/hero2.jpg?v=3');"></div>
-  <!-- Image 2 -->
-  <div class="hero-slide" style="background-image: url('/logos/hero3.jpg');"></div>
+<% heroSlidesList.forEach((slide, idx) => { %>
+  <div class="hero-slide <%= idx === 0 ? 'active' : '' %>" style="background-image: url('<%= slide.imageUrl %>'); background-position: center <%= (typeof slide.posY === 'number' ? slide.posY : 35) %>%;"></div>
+<% }) %>
 
     <div class="hero-content">
-      <div class="hero-tag">
-
-  Empowering Rural Youth, Building Brighter Futures
-
-</div>
-      <h1>BCCP – Education
-Support Program</h1>
-      <p>
-       District Level Intervention for Empowering youth  through structured academic support, mentorship, and competitive exam preparation.
-      </p>
-      <div class="initiative-line">
-
-  <span></span>
-
-  An Initiative of BALCO CSR
-
-</div>
+      <div class="hero-tag"><%= heroTagText %></div>
+      <h1 style="white-space:pre-line;"><%= heroTitleText %></h1>
+      <p><%= heroSubtitleText %></p>
+      <div class="initiative-line"><span></span> <%= heroInitiativeText %></div>
 <div class="hero-logos">
 <img src="/logos/logo_vedanta.png" alt="Vedanta">
 </div>
@@ -44,41 +55,15 @@ Support Program</h1>
   </section>
   <div class="floating-stats">
   <div class="stats compact-stats">
-
+<% statsList.forEach((st) => { %>
 <div class="stat-card">
-<h3 class="counter" data-target="250">
-
-  <span class="icon">🎓</span>
-
-  <span class="count">0</span>
-
-</h3>
-<p>Aspirants Mentored</p>
+  <h3 class="counter" data-target="<%= st.target %>">
+    <span class="icon"><%= st.icon %></span>
+    <span class="count">0</span>
+  </h3>
+  <p><%= st.label %></p>
 </div>
-
-<div class="stat-card">
-<h3 class="counter" data-target="21">
-  <span class="icon">🏆</span>
-  <span class="count">0</span>
-</h3>
-<p>Students Selected</p>
-</div>
-
-<div class="stat-card">
-<h3 class="counter" data-target="10">
-  <span class="icon">👨‍🏫</span>
-  <span class="count">0</span>
-</h3>
-<p>Mentors & Faculty</p>
-</div>
-
-<div class="stat-card">
-<h3 class="counter" data-target="25">
-  <span class="icon">🏘</span>
-  <span class="count">0</span>
-</h3>
-<p>Community Outreach</p>
-</div>
+<% }) %>
 </div>
 </div>
   <section class="section about-section">
@@ -179,15 +164,12 @@ Support Program</h1>
 
   <div class="slider">
     <div class="slide active">
-      <div class="image-card">
-        <img src="/images/env1.jpg" alt="Interactive classroom session with students">
-        <span class="img-text">Interactive Classroom Sessions</span>
-      </div>
-
-      <div class="image-card">
-        <img src="/images/env2.jpg" alt="Students collaborating in a learning environment">
-        <span class="img-text">Collaborative Learning Environment</span>
-      </div>
+<% envCardsList.forEach((card) => { %>
+  <div class="image-card">
+    <img src="<%= card.imageUrl %>" alt="<%= card.caption %>">
+    <span class="img-text"><%= card.caption %></span>
+  </div>
+<% }) %>
     </div>
   </div>
 </section>
