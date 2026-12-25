@@ -59,6 +59,10 @@
 <h5 style="margin:24px 0 10px;color:#0f172a;font-weight:700;">Insights &amp; Analytics</h5>
 <div class="dashboard-cards">
   <a href="/manageanalytics" class="card">Manage Analytics</a>
+  <a href="/admin/export-backup" class="card">Export Project Backup (JSON)</a>
+  <% if (user && user.role === 'superadmin') { %>
+    <a href="/admin/export-backup?scope=all" class="card">Export Full DB Backup (JSON)</a>
+  <% } %>
 </div>
 
 </div>
