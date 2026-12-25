@@ -601,7 +601,8 @@ Academic Year : ${year}`
 /* ===================================================
    QUALIFICATION
 =================================================== */
-
+const isGeneralExamInfoQuery = /\b(syllabus|pattern|eligibility|preparation|prepare|strategy|books|study|routine|cutoff|cut off|tips|how to)\b/.test(message);
+   
 const matchExam = e => { const normExam = normalizeMatch(e.name); return normExam && (normalizedMessage.includes(normExam) || (normExam.split(" ").length > 1 && normExam.includes(normalizedMessage) && normalizedMessage.length >= 3)); };
 let exam = qualificationSummary.exams.find(matchExam);
 let examUsedAllYearsFallback = false;
@@ -629,7 +630,7 @@ if (
 
 ) {
 
-    if (exam) {
+    if (exam && !isGeneralExamInfoQuery) {
 
     const students = await Achievement.find({
 
@@ -851,7 +852,7 @@ if (
 
 ) {
 
-    if (department) {
+    if (department && !isGeneralExamInfoQuery) {
 
    const students = await Achievement.find({
 
@@ -929,11 +930,14 @@ return res.json({
    SYLLABUS STATUS
 =================================================== */
 
-if (
+const isCoachingSyllabusProgress = message.replace(/[^a-z\s]/g, "").trim() === "syllabus" || /\b(progress|status|complete|completed|completion|percent|percentage|coverage|covered|update|remaining|left)\b/.test(message);
+   const isDetailedExamSyllabus = /\b(detail|detailed|full|subject\s*wise|topic|topics|pattern|exam|police|cgtet|ctet|si|adeo|vyapam\s+exam|psc\s+exam|pre|prelims|mains)\b/.test(message) && !/\b(progress|status|complete|completed|completion|percent|percentage|coverage|covered)\b/.test(message);
+   const isExamSyllabusRequest = message.includes("syllabus") && !isCoachingSyllabusProgress;
+   if (!isDetailedExamSyllabus && !isExamSyllabusRequest && (
 
     message.includes("syllabus") ||
 
-    message.includes("progress")
+    message.includes("progress"))
 
 ) {
 
@@ -958,7 +962,7 @@ Academic Year : ${year}`
    SUBJECT WISE SEARCH
 =================================================== */
 
-const subject = syllabus.find(s =>
+const subject = (isDetailedExamSyllabus || isExamSyllabusRequest) ? null : syllabus.find(s =>
 
     ((s.subject || "").trim() && message.includes((s.subject || "").trim().toLowerCase())) ||
 
@@ -1061,7 +1065,7 @@ ${subjects.join("\n")}`
    FAQ SEARCH
 =================================================== */
 
-for (const faq of faqs) {
+for (const faq of (isGeneralExamInfoQuery && message.includes("syllabus") ? [] : faqs)) {
 
     const found = faq.keywords.some(keyword =>
         (keyword || "").trim() && message.includes((keyword || "").trim().toLowerCase())
@@ -1269,7 +1273,7 @@ If information is unavailable simply reply:
 Live Qualification counts: ${qualificationCountsText}
 Live Employment counts: ${employmentCountsText}
 Latest notice title: ${latestNoticeTitle}
-For any program-specific or website-specific facts and numbers (students, attendance, tests, achievements, jobs like CG Police/BSF, exams like CGTET/CG SI, syllabus, faculty, notices, fees, or location), answer STRICTLY using the live BCCP data above — never invent or guess numbers or claim unavailable details exist. For general exam preparation, study routines, motivation, or study-strategy questions not tied to program stats, give a helpful, concise, practical answer tailored to CGPSC / CG Vyapam aspirants.
+For any program-specific or website-specific facts and numbers (students, attendance, tests, achievements, jobs like CG Police/BSF, exams like CGTET/CG SI, syllabus, faculty, notices, fees, or location), answer STRICTLY using the live BCCP data above — never invent or guess numbers or claim unavailable details exist. For general exam preparation, official exam syllabi (such as CGPSC, CG Police, CG Vyapam, CGTET), study routines, motivation, or study-strategy questions not tied to BCCP internal stats, give a helpful, concise, well-structured answer.
 
 `;
 
