@@ -665,7 +665,33 @@ const STUDENT_HEADER_MAP = {
   doj: "admissionDate",
   area: "area",
   address: "area",
-  status: "status"
+  status: "status",
+  nameofstudent: "name",
+  fullname: "name",
+  candidatename: "name",
+  rollnum: "roll",
+  studentsmobileno: "studentMobile",
+  studentmobileno: "studentMobile",
+  contact: "studentMobile",
+  contactno: "studentMobile",
+  fathersmobileno: "fatherMobile",
+  parentmobile: "fatherMobile",
+  emailaddress: "email",
+  mail: "email",
+  birthdate: "dob",
+  dateofadmission: "admissionDate",
+  doa: "admissionDate",
+  caste: "category",
+  socialcategory: "category",
+  rank: "rank",
+  meritrank: "rank",
+  aadharno: "aadhaar",
+  aadhaarno: "aadhaar",
+  aadhar: "aadhaar",
+  aadhaar: "aadhaar",
+  bloodgroup: "bloodGroup",
+  bg: "bloodGroup",
+  village: "area"
 };
 
 function normalizeHeaderKey(header) {
@@ -676,6 +702,27 @@ function normalizeStudentStatus(rawStatus) {
   const s = String(rawStatus || "").trim().toLowerCase();
   if (s === "dropout") return "Dropout";
   return "Active";
+}
+
+function formatExcelDate(val) {
+  if (val === undefined || val === null || String(val).trim() === "") return "";
+  if (typeof val === "number" && Number.isFinite(val)) {
+    const parsed = xlsx.SSF.parse_date_code(val);
+    if (parsed && parsed.y && parsed.m && parsed.d) {
+      return `${parsed.y}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(2, "0")}`;
+    }
+  }
+  const str = String(val).trim();
+  if (/^\d{4,6}(\.\d+)?$/.test(str)) {
+    const num = Number(str);
+    if (num >= 1000 && num <= 100000) {
+      const parsed = xlsx.SSF.parse_date_code(num);
+      if (parsed && parsed.y && parsed.m && parsed.d) {
+        return `${parsed.y}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(2, "0")}`;
+      }
+    }
+  }
+  return str;
 }
 
 router.post("/upload-students", adminAuth, upload.single("file"), async (req, res) => {
@@ -717,11 +764,14 @@ router.post("/upload-students", adminAuth, upload.single("file"), async (req, re
       }
 
       const cleanData = { name };
-      const textFields = ["father", "studentMobile", "fatherMobile", "email", "dob", "gender", "category", "course", "admissionDate", "area"];
+      const textFields = ["rank", "aadhaar", "bloodGroup", "father", "studentMobile", "fatherMobile", "email", "dob", "gender", "category", "course", "admissionDate", "area"];
       for (const field of textFields) {
         const val = mapped[field];
         if (val !== undefined && val !== null && String(val).trim() !== "") {
           cleanData[field] = String(val).trim();
+          if (field === "dob" || field === "admissionDate") {
+            cleanData[field] = formatExcelDate(val);
+          }
         }
       }
 
@@ -765,7 +815,13 @@ router.post("/upload-students", adminAuth, upload.single("file"), async (req, re
       addedCount,
       updatedCount,
       skippedCount,
-      invalidCount
+      invalidCount,
+      ...(invalidCount > 0 && addedCount === 0
+        ? {
+            detectedHeaders: rows.length > 0 ? Object.keys(rows[0]) : [],
+            hint: `No valid rows imported. Detected headers: ${rows.length > 0 ? Object.keys(rows[0]).join(", ") : "(none)"}`
+          }
+        : {})
     });
   } catch (err) {
     console.error("BULK UPLOAD STUDENTS ERROR:", err);
