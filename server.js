@@ -60,7 +60,7 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use("/Years", express.static(path.join(__dirname, "Years")));
 
 app.use((req,res,next)=>{
-  res.locals.user = req.session.user;
+  res.locals.user = req.session.user;  const currentPath = req.path || ""; res.locals.isAdminPage = currentPath === "/admin" || currentPath.startsWith("/admin/") || currentPath.includes("/admin/");
   next();
 });
 app.use(projectContext);

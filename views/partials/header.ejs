@@ -92,7 +92,7 @@
   <% } %>
 </div>
 <% } %>
-<% if (user && (user.role === 'admin' || user.role === 'superadmin') && typeof currentProject !== 'undefined' && currentProject) { %>
+<% if (user && (user.role === 'admin' || user.role === 'superadmin') && typeof currentProject !== 'undefined' && currentProject && typeof isAdminPage !== 'undefined' && isAdminPage) { %>
 <div style="background:<%= currentProject.slug === 'bhoramdev' ? '#e7f1ff' : (currentProject.slug === 'maniyari' ? '#e8f5e9' : '#fff3e0') %>;border-bottom:1px solid #cbd5e1;padding:6px 12px;text-align:center;font-size:0.85rem;font-weight:600;color:#1e293b;">
   Saving to: <span style="color:#0d6efd;"><%= currentProject.name %></span>
   &nbsp;•&nbsp;
