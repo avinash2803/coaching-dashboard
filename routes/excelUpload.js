@@ -617,5 +617,165 @@ router.post("/move-test", adminAuth, async (req, res) => {
   }
 });
 
+/* ================= BULK STUDENT TEMPLATE ================= */
+router.get("/students-template", adminAuth, (req, res) => {
+  try {
+    const headers = ["Roll", "Name", "Father Name", "Mobile", "Father Mobile", "Email", "DOB", "Gender", "Category", "Course", "Admission Date", "Area", "Status"];
+    const sampleRow = [101, "Sample Student", "Sample Father", "9876543210", "9876543211", "student@example.com", "2004-05-15", "Male", "OBC", "CGPSC", "2025-07-01", "Raipur", "Active"];
+    const wb = xlsx.utils.book_new();
+    const ws = xlsx.utils.aoa_to_sheet([headers, sampleRow]);
+    xlsx.utils.book_append_sheet(wb, ws, "Students");
+    const buffer = xlsx.write(wb, { type: "buffer", bookType: "xlsx" });
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", 'attachment; filename="students_template.xlsx"');
+    return res.send(buffer);
+  } catch (err) {
+    console.error("STUDENTS TEMPLATE ERROR:", err);
+    return res.status(500).json({ error: "Failed to generate template" });
+  }
+});
+/* ================= BULK UPLOAD STUDENTS ================= */
+const STUDENT_HEADER_MAP = {
+  roll: "roll",
+  rollno: "roll",
+  rollnumber: "roll",
+  name: "name",
+  studentname: "name",
+  fathername: "father",
+  father: "father",
+  fathersname: "father",
+  mobile: "studentMobile",
+  studentmobile: "studentMobile",
+  mobileno: "studentMobile",
+  phone: "studentMobile",
+  fathermobile: "fatherMobile",
+  fathersmobile: "fatherMobile",
+  fatherphone: "fatherMobile",
+  fathermobileno: "fatherMobile",
+  email: "email",
+  emailid: "email",
+  dob: "dob",
+  dateofbirth: "dob",
+  gender: "gender",
+  sex: "gender",
+  category: "category",
+  course: "course",
+  batch: "course",
+  admissiondate: "admissionDate",
+  doj: "admissionDate",
+  area: "area",
+  address: "area",
+  status: "status"
+};
+
+function normalizeHeaderKey(header) {
+  return String(header || "").toLowerCase().replace(/[\s_.'"]/g, "");
+}
+
+function normalizeStudentStatus(rawStatus) {
+  const s = String(rawStatus || "").trim().toLowerCase();
+  if (s === "dropout") return "Dropout";
+  return "Active";
+}
+
+router.post("/upload-students", adminAuth, upload.single("file"), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "Excel or CSV file missing" });
+    }
+    const rawYear = req.body && req.body.year ? String(req.body.year) : "";
+    const cleanYear = rawYear.split("(")[0].trim();
+    if (!cleanYear) {
+      return res.status(400).json({ error: "Year is required" });
+    }
+    const updateExisting = String(req.body && req.body.updateExisting) === "true";
+    const workbook = xlsx.readFile(req.file.path);
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = xlsx.utils.sheet_to_json(sheet, { defval: "" });
+
+    let addedCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+    let invalidCount = 0;
+
+    for (const row of rows) {
+      const mapped = {};
+      for (const [key, val] of Object.entries(row)) {
+        const schemaField = STUDENT_HEADER_MAP[normalizeHeaderKey(key)];
+        if (schemaField) {
+          mapped[schemaField] = val;
+        }
+      }
+
+      const rawRoll = mapped.roll;
+      const roll = rawRoll === "" || rawRoll === null || rawRoll === undefined ? NaN : Number(String(rawRoll).trim());
+      const name = String(mapped.name || "").trim();
+
+      if (!Number.isFinite(roll) || roll <= 0 || !name) {
+        invalidCount++;
+        continue;
+      }
+
+      const cleanData = { name };
+      const textFields = ["father", "studentMobile", "fatherMobile", "email", "dob", "gender", "category", "course", "admissionDate", "area"];
+      for (const field of textFields) {
+        const val = mapped[field];
+        if (val !== undefined && val !== null && String(val).trim() !== "") {
+          cleanData[field] = String(val).trim();
+        }
+      }
+
+      const rawStatus = mapped.status !== undefined && mapped.status !== null ? String(mapped.status).trim() : "";
+
+      const existing = await Student.findOne({
+        ...req.projectFilter,
+        year: cleanYear,
+        roll
+      });
+
+      if (existing) {
+        if (!updateExisting) {
+          skippedCount++;
+          continue;
+        }
+        for (const [field, value] of Object.entries(cleanData)) {
+          existing[field] = value;
+        }
+        if (rawStatus !== "") {
+          existing.status = normalizeStudentStatus(rawStatus);
+        }
+        await existing.save();
+        updatedCount++;
+      } else {
+        await Student.create({
+          project: req.projectSlug || "bhoramdev",
+          year: cleanYear,
+          roll,
+          ...cleanData,
+          status: normalizeStudentStatus(rawStatus)
+        });
+        addedCount++;
+      }
+    }
+
+    return res.json({
+      success: true,
+      project: req.projectSlug,
+      year: cleanYear,
+      addedCount,
+      updatedCount,
+      skippedCount,
+      invalidCount
+    });
+  } catch (err) {
+    console.error("BULK UPLOAD STUDENTS ERROR:", err);
+    return res.status(500).json({ error: "Failed to upload students" });
+  } finally {
+    if (req.file && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
+  }
+});
+
 
 export default router;

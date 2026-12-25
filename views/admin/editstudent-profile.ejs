@@ -45,6 +45,120 @@ Search a student to edit profile.
 </div>
 
 </div>
+<div class="card p-4 shadow-sm mt-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="mb-0">Bulk Upload Students (Excel / CSV)</h4>
+    <span class="badge bg-primary" id="bulkActiveProject"><%= typeof currentProject !== 'undefined' ? currentProject.name : 'Active Project' %></span>
+  </div>
+
+  <% const defaultBulkYear = (typeof selectedYear !== 'undefined' && selectedYear !== 'all') ? selectedYear : '2025-26'; %>
+  <div class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label for="bulkYear" class="form-label fw-semibold">Year</label>
+      <select id="bulkYear" class="form-select">
+        <option value="2025-26" <%= defaultBulkYear === '2025-26' ? 'selected' : '' %>>2025-26</option>
+        <option value="2026-27" <%= defaultBulkYear === '2026-27' ? 'selected' : '' %>>2026-27</option>
+        <option value="2027-28" <%= defaultBulkYear === '2027-28' ? 'selected' : '' %>>2027-28</option>
+        <option value="2028-29" <%= defaultBulkYear === '2028-29' ? 'selected' : '' %>>2028-29</option>
+      </select>
+    </div>
+
+    <div class="col-md-5">
+      <label for="bulkStudentFile" class="form-label fw-semibold">Excel / CSV File</label>
+      <input type="file" id="bulkStudentFile" class="form-control" accept=".xlsx,.xls,.csv">
+    </div>
+
+    <div class="col-md-4">
+      <a href="/api/excel/students-template" class="btn btn-outline-secondary w-100">Download Sample Template</a>
+    </div>
+  </div>
+
+  <div class="form-check mt-3">
+    <input class="form-check-input" type="checkbox" id="bulkUpdateExisting">
+    <label class="form-check-label" for="bulkUpdateExisting">
+      Update existing students if Roll No. already exists
+    </label>
+  </div>
+
+  <div class="mt-3">
+    <button type="button" id="bulkUploadBtn" class="btn btn-success">Upload Students</button>
+  </div>
+
+  <div id="bulkUploadResult" class="mt-3" style="display:none;"></div>
+</div>
+
+<script>
+  (function () {
+    const uploadBtn = document.getElementById("bulkUploadBtn");
+    const yearEl = document.getElementById("bulkYear");
+    const fileEl = document.getElementById("bulkStudentFile");
+    const updateEl = document.getElementById("bulkUpdateExisting");
+    const resultEl = document.getElementById("bulkUploadResult");
+    const projectEl = document.getElementById("bulkActiveProject");
+
+    if (!uploadBtn) return;
+
+    function showBanner(type, message) {
+      resultEl.style.display = "block";
+      resultEl.className = "mt-3 alert alert-" + type;
+      resultEl.textContent = message;
+    }
+
+    uploadBtn.addEventListener("click", async function () {
+      const file = fileEl.files && fileEl.files[0];
+      const year = yearEl.value;
+      const projectName = projectEl ? projectEl.textContent.trim() : "Active Project";
+
+      if (!file) {
+        showBanner("warning", "Please select an Excel or CSV file first.");
+        return;
+      }
+
+      if (!year) {
+        showBanner("warning", "Please select a year.");
+        return;
+      }
+
+      const confirmed = confirm(
+        "Upload students from \"" + file.name + "\" to project \"" + projectName + "\" for year \"" + year + "\"?"
+      );
+      if (!confirmed) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("year", year);
+      formData.append("updateExisting", updateEl.checked ? "true" : "false");
+
+      const originalText = uploadBtn.textContent;
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = "Uploading...";
+      resultEl.style.display = "none";
+
+      try {
+        const res = await fetch("/api/excel/upload-students", {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.success) {
+          showBanner("danger", data.error || "Upload failed. Please check the file and try again.");
+          return;
+        }
+
+        const msg = "Added: " + data.addedCount + " \u2022 Updated: " + data.updatedCount + " \u2022 Skipped: " + data.skippedCount + " \u2022 Invalid: " + data.invalidCount;
+        showBanner("success", msg);
+        fileEl.value = "";
+      } catch (err) {
+        console.error("Bulk upload error:", err);
+        showBanner("danger", "Network or server error during upload.");
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = originalText;
+      }
+    });
+  })();
+</script>
 
 </div>
 
