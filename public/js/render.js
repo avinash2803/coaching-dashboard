@@ -204,7 +204,7 @@ function studentCardDom(student, idx){
   id="photo-${idx}"
 >
     <div class="mb-2"><input type="file" id="photoInput-${idx}" class="form-control form-control-sm" accept="image/*"></div>
-    <div class="help-muted">Upload photo</div> ${student.photoId ? `<button type="button" id="cropBtn-${idx}" class="btn btn-outline-secondary btn-sm mt-1">Adjust / Crop</button>` : ''}
+    <div class="help-muted">Upload photo</div>
   `;
   row.appendChild(colPhoto);
 
@@ -315,18 +315,7 @@ if (photoInput) {
   });
 }
 
-const cropBtn = document.getElementById(`cropBtn-${idx}`);
-if (cropBtn && student.photoId) {
-  cropBtn.addEventListener("click", () => {
-    if (typeof window.openPhotoCropper === "function") {
-      window.openPhotoCropper({
-        src: `/api/upload/${student.photoId}`,
-        fileName: "student-photo.jpg",
-        onSave: uploadCroppedPhoto
-      });
-    }
-  });
-}
+
 
 
     // Remarks autosave
