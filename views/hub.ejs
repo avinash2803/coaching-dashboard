@@ -360,7 +360,7 @@
   </div>
   <div class="hub-centres-grid">
     <% hubData.centres.forEach((c) => { %>
-      <a href="/<%= c.slug %>" class="hub-centre-card">
+      <a href="/<%= c.slug %>?year=<%= encodeURIComponent(hubData.currentYear || '2026-27') %>" class="hub-centre-card">
         <div class="hub-centre-media">
           <img src="<%= c.imageUrl %>" alt="<%= c.name %>">
           <span class="hub-loc-badge">📍 <%= c.location %></span>
