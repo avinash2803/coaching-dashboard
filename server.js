@@ -231,7 +231,7 @@ app.get("/", async (_req, res) => {
       totals: {
         students: totalStudentsLive,
         achievements: totalAchievements > 0 ? totalAchievements : (findStat("selected") || 0),
-        mentors: totalStaff > 0 ? totalStaff : (findStat("mentor") || 0)
+        mentors: findStat("mentor") || totalStaff
       },
       admission: {
         totalRegistrations: admDoc ? admDoc.totalRegistrations : 2843,
@@ -269,9 +269,6 @@ app.get("/", async (_req, res) => {
         }
         if (lbl.includes("selected") && liveAchievements > 0) {
           return { ...st, target: liveAchievements };
-        }
-        if (lbl.includes("mentor") && liveStaff > 0) {
-          return { ...st, target: liveStaff };
         }
         return st;
         });
