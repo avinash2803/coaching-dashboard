@@ -227,6 +227,9 @@ app.get("/", async (_req, res) => {
 
     const hubData = {
       heroSlides,
+      currentYear: (Array.isArray(res.locals.academicYears) && res.locals.academicYears.length)
+        ? res.locals.academicYears[res.locals.academicYears.length - 1].value
+        : "2026-27",
       centres,
       totals: {
         students: totalStudentsLive,
