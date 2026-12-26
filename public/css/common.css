@@ -495,3 +495,102 @@ body {
 .contact-info a:hover{
   color:var(--primary-green) !important;
 }
+
+/* ===== FULL MOBILE LAYOUT POLISH (PR #47) ===== */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.top-bar {
+  box-sizing: border-box;
+}
+
+.menu-dropdown {
+  max-width: calc(100vw - 20px);
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .top-bar {
+    height: 54px;
+    min-height: 54px;
+    padding: 0 10px;
+  }
+
+  .top-bar.scrolled {
+    height: 50px;
+    min-height: 50px;
+    padding: 0 10px;
+  }
+
+  .top-bar .left,
+  .top-bar .right {
+    gap: 6px;
+  }
+
+  .top-bar .center {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .program-name {
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 768px) {
+  body {
+    padding-top: 54px;
+    padding-bottom: 84px;
+  }
+
+  .project-switcher-bar {
+    padding: 8px 8px !important;
+    gap: 6px !important;
+  }
+
+  .project-switcher-bar a {
+    padding: 5px 12px !important;
+    font-size: 0.8rem !important;
+  }
+
+  .project-switcher-bar select#globalYearSelect {
+    font-size: 0.8rem !important;
+    padding: 4px 8px !important;
+  }
+
+  .page-content {
+    margin-top: 84px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .dashboard-card {
+    padding: 18px 14px;
+  }
+
+  .info-box h3 {
+    font-size: 18px;
+  }
+
+  .info-box p,
+  .info-box li,
+  .info-box a {
+    font-size: 14px;
+  }
+
+  .footer-bottom {
+    font-size: 12.5px;
+    padding: 12px 10px 18px;
+  }
+
+  /* Ensure wide tables scroll cleanly on mobile */
+  .table-responsive,
+  .table-container {
+    -webkit-overflow-scrolling: touch;
+  }
+}
