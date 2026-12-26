@@ -35,6 +35,11 @@ import homeContentRoutes, { getOrDefaultHomeContent } from "./routes/homeContent
 import feedbackRoutes from "./routes/feedbackRoutes.js";
 import backupRoutes from "./routes/backupRoutes.js";
 import admissionRoutes from "./routes/admissionRoutes.js";
+import Staff from "./models/Staff.js";
+import Achievement from "./models/achievement.js";
+import HomeContent from "./models/homeContent.js";
+import Admission from "./models/admission.js";
+import { PROJECTS } from "./config/projects.js";
 
 const app = express();
 
@@ -164,16 +169,85 @@ app.get("/health", (_req, res) => {
   res.status(200).json({ ok: true, ts: Date.now() });
 });
 
-/* Home */
-app.get("/", async (req, res) => {
+/* Combined Impact Hub (/) */
+app.get("/", async (_req, res) => {
+  try {
+    const [studentCountsAgg, totalAchievements, totalStaff, homeDocs, latestNotices, admDoc] =
+      await Promise.all([
+        Student.aggregate([{ $group: { _id: { $ifNull: ["$project", "bhoramdev"] }, count: { $sum: 1 } } }]),
+        Achievement.countDocuments(),
+        Staff.countDocuments({ status: "Active" }),
+        HomeContent.find().lean(),
+        Notice.find().sort({ createdAt: -1 }).limit(3).lean(),
+        Admission.findOne({ project: "bhoramdev", year: "2026-27" }).lean()
+      ]);
 
-  const notices = await Notice.find(req.projectFilter)
-    .sort({ createdAt: -1 });
-  const homeContent = await getOrDefaultHomeContent((req.projectFilter && req.projectFilter.project) || req.projectSlug || "bhoramdev");
-  res.render("index", {
-    notices, homeContent
-  });
+    const countMap = {};
+    let totalStudentsLive = 0;
+    for (const row of studentCountsAgg) {
+      countMap[row._id] = row.count;
+      totalStudentsLive += row.count;
+    }
 
+    const homeMap = {};
+    for (const d of homeDocs) homeMap[d.project] = d;
+
+    const centres = PROJECTS.map((p, idx) => {
+      const h = homeMap[p.slug];
+      const slide =
+        h && Array.isArray(h.heroSlides) && h.heroSlides.length > 0 && h.heroSlides[0].imageUrl
+          ? h.heroSlides[0].imageUrl
+          : idx === 0
+          ? "/logos/hero2.jpg?v=3"
+          : "/logos/hero3.jpg";
+      return {
+        slug: p.slug,
+        name: p.name,
+        shortName: p.shortName,
+        location: p.location,
+        imageUrl: slide,
+        studentCount: countMap[p.slug] || 0
+      };
+    });
+
+    const heroSlides = Array.from(
+      new Set([
+        ...centres.map((c) => c.imageUrl).filter(Boolean),
+        "/logos/hero2.jpg?v=3",
+        "/logos/hero3.jpg"
+      ])
+    ).slice(0, 4);
+
+    // Avoid double-counting defaults: use live DB totals, floor to Bhoramdev's saved HomeContent stat if higher
+    const bStats = (homeMap.bhoramdev && Array.isArray(homeMap.bhoramdev.stats)) ? homeMap.bhoramdev.stats : [];
+    const findStat = (kw) => {
+      const m = bStats.find((s) => String(s.label || "").toLowerCase().includes(kw));
+      return m ? Number(m.target) || 0 : 0;
+    };
+
+    const hubData = {
+      heroSlides,
+      centres,
+      totals: {
+        students: Math.max(totalStudentsLive, findStat("aspirant") || 250),
+        achievements: Math.max(totalAchievements, findStat("selected") || 21),
+        mentors: Math.max(totalStaff, findStat("mentor") || 10)
+      },
+      admission: {
+        totalRegistrations: admDoc ? admDoc.totalRegistrations : 2843,
+        validRegistrations: admDoc ? admDoc.validRegistrations : 2196,
+        examCentres: admDoc ? admDoc.examCentres : 9
+      },
+      notices: latestNotices
+    };
+
+    return res.render("hub", { isHubPage: true, hubData });
+  } catch (err) {
+    console.error("Hub page error:", err);
+    const notices = await Notice.find({ project: "bhoramdev" }).sort({ createdAt: -1 });
+    const homeContent = await getOrDefaultHomeContent("bhoramdev");
+    return res.render("index", { notices, homeContent });
+  }
 });
 
 ["/bhoramdev", "/maniyari", "/korba"].forEach((routePath) => {
