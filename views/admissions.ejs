@@ -1,0 +1,168 @@
+<%- include("partials/header") %>
+
+<%
+  const projName = (typeof currentProject !== 'undefined' && currentProject && currentProject.shortName)
+    ? currentProject.shortName
+    : "Bhoramdev Vidyapeeth";
+  const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+%>
+
+<style>
+  .adm-wrap { max-width: 1200px; margin: 96px auto 64px; padding: 0 18px; }
+  .adm-sheet {
+    background: #fff; border-radius: 16px; padding: 34px 36px 26px;
+    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.08);
+    border: 1px solid #e2e8f0; position: relative; overflow: hidden;
+  }
+  .adm-sheet::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+    background: linear-gradient(90deg, #1d4ed8 0%, #0f766e 45%, #d97706 100%);
+  }
+  .adm-title { color: #0f2544; font-weight: 800; font-size: clamp(22px, 3vw, 32px); margin-bottom: 6px; }
+  .adm-sub { color: #64748b; font-size: 15px; margin-bottom: 26px; }
+  .adm-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 30px; }
+  .adm-kpi {
+    background: #fff; border-radius: 14px; padding: 18px 20px;
+    border: 1px solid #e2e8f0; box-shadow: 0 6px 18px rgba(15,23,42,0.06);
+    border-left: 5px solid #2563eb;
+  }
+  .adm-kpi.k-dup { border-left-color: #b91c1c; }
+  .adm-kpi.k-val { border-left-color: #0f766e; }
+  .adm-kpi.k-app { border-left-color: #d97706; }
+  .adm-kpi-label { font-size: 11px; font-weight: 700; letter-spacing: 0.6px; color: #64748b; text-transform: uppercase; margin-bottom: 6px; }
+  .adm-kpi-num { font-size: 32px; font-weight: 800; color: #0f2544; line-height: 1.1; margin-bottom: 4px; }
+  .adm-kpi-note { font-size: 13px; color: #64748b; }
+  .adm-flow-heading { font-size: 12px; font-weight: 800; letter-spacing: 0.9px; color: #0f2544; text-transform: uppercase; margin-bottom: 18px; }
+  .adm-flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 30px; align-items: start; }
+  .adm-step { display: flex; align-items: flex-start; gap: 10px; position: relative; padding-right: 14px; }
+  .adm-step:not(:last-child)::after {
+    content: "›"; position: absolute; right: -4px; top: 8px;
+    font-size: 28px; color: #94a3b8; font-weight: 700; line-height: 1;
+  }
+  .adm-circle {
+    width: 46px; height: 46px; min-width: 46px; border-radius: 999px;
+    color: #fff; font-weight: 800; font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(15,23,42,0.16);
+  }
+  .adm-step-title { font-weight: 700; font-size: 13.5px; color: #0f2544; margin-bottom: 2px; line-height: 1.25; }
+  .adm-step-sub { font-size: 12px; color: #64748b; line-height: 1.3; }
+  .adm-bottom-grid { display: grid; grid-template-columns: 280px 1fr; gap: 18px; margin-bottom: 20px; }
+  .adm-info-box {
+    background: #f4f7fb; border: 1px solid #e2e8f0; border-radius: 14px;
+    padding: 20px 24px; box-shadow: 0 4px 12px rgba(15,23,42,0.04);
+  }
+  .adm-reach-num { font-size: 30px; font-weight: 800; color: #0f2544; line-height: 1.15; }
+  .adm-proc-head { font-size: 19px; font-weight: 800; color: #0f2544; margin-bottom: 6px; }
+  .adm-proc-sub { font-size: 14px; color: #334155; margin: 0; }
+  .adm-summary {
+    background: #edf4f9; border: 1px solid #d7e3ec; border-radius: 12px;
+    padding: 14px 20px; text-align: center; font-weight: 700;
+    font-size: 14px; color: #0f2544; margin-bottom: 18px;
+  }
+  .adm-footer { border-top: 1px solid #e2e8f0; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #64748b; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 1024px) {
+    .adm-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .adm-flow { grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .adm-step:nth-child(3)::after { display: none; }
+    .adm-bottom-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .adm-sheet { padding: 24px 18px 20px; }
+    .adm-kpi-grid { grid-template-columns: 1fr; }
+    .adm-flow { grid-template-columns: 1fr; gap: 14px; }
+    .adm-step::after { display: none !important; }
+  }
+</style>
+
+<div class="adm-wrap">
+  <% if (!admission) { %>
+    <div class="adm-sheet text-center py-5">
+      <h3 class="fw-bold text-dark mb-2">Admission Process — <%= projName %> (<%= admissionYear %>)</h3>
+      <p class="text-muted mb-3">Admission data for this project and academic year hasn't been added yet.</p>
+      <% if (user && (user.role === 'admin' || user.role === 'superadmin')) { %>
+        <a href="/admin/manage-admissions?year=<%= encodeURIComponent(admissionYear) %>" class="btn btn-success">
+          + Add Admission Data
+        </a>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="adm-sheet">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+          <h1 class="adm-title"><%= admission.title %></h1>
+          <p class="adm-sub"><%= admission.subtitle %></p>
+        </div>
+        <% if (user && (user.role === 'admin' || user.role === 'superadmin')) { %>
+          <a href="/admin/manage-admissions?year=<%= encodeURIComponent(admissionYear) %>" class="btn btn-outline-primary btn-sm">
+            Edit Data
+          </a>
+        <% } %>
+      </div>
+
+      <div class="adm-kpi-grid">
+        <div class="adm-kpi">
+          <div class="adm-kpi-label">Total Registrations</div>
+          <div class="adm-kpi-num"><%= fmt(admission.totalRegistrations) %></div>
+          <div class="adm-kpi-note"><%= admission.regLabel %></div>
+        </div>
+        <div class="adm-kpi k-dup">
+          <div class="adm-kpi-label">Duplicate / Incorrect</div>
+          <div class="adm-kpi-num"><%= fmt(admission.duplicateRegistrations) %></div>
+          <div class="adm-kpi-note"><%= admission.dupLabel %></div>
+        </div>
+        <div class="adm-kpi k-val">
+          <div class="adm-kpi-label">Valid Registrations</div>
+          <div class="adm-kpi-num"><%= fmt(admission.validRegistrations) %></div>
+          <div class="adm-kpi-note"><%= admission.validLabel %></div>
+        </div>
+        <div class="adm-kpi k-app">
+          <div class="adm-kpi-label">Candidates Appeared</div>
+          <div class="adm-kpi-num"><%= fmt(admission.candidatesAppeared) %></div>
+          <div class="adm-kpi-note"><%= admission.appearedLabel %></div>
+        </div>
+      </div>
+
+      <% if (admission.steps && admission.steps.length) { %>
+        <div class="adm-flow-heading">Selection &amp; Admission Flow</div>
+        <div class="adm-flow">
+          <% admission.steps.forEach((st) => { %>
+            <div class="adm-step">
+              <div class="adm-circle" style="background:<%= st.color || '#2563eb' %>;"><%= st.num %></div>
+              <div>
+                <div class="adm-step-title"><%= st.title %></div>
+                <div class="adm-step-sub"><%= st.subtitle %></div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <div class="adm-bottom-grid">
+        <div class="adm-info-box">
+          <div class="adm-kpi-label">Exam Reach</div>
+          <div class="adm-reach-num"><%= fmt(admission.examCentres) %> Centres</div>
+          <div class="adm-kpi-note mt-1"><%= admission.examReachLabel %></div>
+        </div>
+        <div class="adm-info-box">
+          <div class="adm-kpi-label">Admission Process</div>
+          <div class="adm-proc-head"><%= admission.processHeadline %></div>
+          <% if (admission.processSubtitle) { %>
+            <p class="adm-proc-sub"><%= admission.processSubtitle %></p>
+          <% } %>
+        </div>
+      </div>
+
+      <% if (admission.summaryText) { %>
+        <div class="adm-summary"><%= admission.summaryText %></div>
+      <% } %>
+
+      <div class="adm-footer">
+        <span>BALCO Connect | <%= projName %></span>
+        <span>Academic Year: <%= admissionYear %></span>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<%- include("partials/footer") %>
