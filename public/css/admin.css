@@ -43,3 +43,76 @@ border-radius:10px;
 text-align:center;
 font-weight:bold;
 }
+
+/* ===== MOBILE RESPONSIVE ADMIN (PR #47) ===== */
+.admin-container {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.admin-content {
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .admin-container {
+    flex-direction: column;
+    min-height: auto;
+  }
+
+  .sidebar {
+    width: 100%;
+    padding: 12px 14px;
+    box-sizing: border-box;
+  }
+
+  .sidebar h4 {
+    font-size: 15px;
+    margin: 0 0 8px;
+  }
+
+  .sidebar ul {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sidebar ul li {
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  .sidebar a {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .admin-content {
+    padding: 18px 14px;
+  }
+
+  .dashboard-cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .card {
+    padding: 18px 12px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-cards {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
