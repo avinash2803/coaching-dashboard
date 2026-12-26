@@ -1,0 +1,116 @@
+<%- include("../partials/header") %>
+
+<div class="container py-4" style="margin-top:90px;max-width:1040px;">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h2 class="mb-0 fw-bold">Manage Admission Process</h2>
+      <small class="text-muted">
+        Project: <strong><%= (typeof currentProject !== 'undefined' && currentProject) ? currentProject.name : admission.project %></strong>
+        &bull; Academic Year: <strong><%= admissionYear %></strong>
+      </small>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/admissions?year=<%= encodeURIComponent(admissionYear) %>" class="btn btn-outline-primary btn-sm">View Public Page</a>
+      <a href="/admin/dashboard" class="btn btn-outline-secondary btn-sm">&larr; Admin Dashboard</a>
+    </div>
+  </div>
+
+  <% if (msg) { %>
+    <div class="alert alert-<%= type === 'danger' ? 'danger' : 'success' %> alert-dismissible fade show" role="alert">
+      <%= msg %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+
+  <form method="GET" action="/admin/manage-admissions" class="mb-3 d-flex align-items-center gap-2 flex-wrap">
+    <label class="fw-semibold small mb-0">Select Year:</label>
+    <select name="year" class="form-select form-select-sm" style="width:180px;" onchange="this.form.submit();">
+      <% ['2025-26', '2026-27', '2027-28', '2028-29'].forEach((y) => { %>
+        <option value="<%= y %>" <%= admissionYear === y ? 'selected' : '' %>><%= y %></option>
+      <% }) %>
+    </select>
+  </form>
+
+  <form method="POST" action="/admin/manage-admissions" class="card shadow-sm p-4">
+    <input type="hidden" name="year" value="<%= admissionYear %>">
+
+    <h5 class="fw-bold mb-3">Header</h5>
+    <div class="row g-3 mb-4">
+      <div class="col-12">
+        <label class="form-label fw-semibold">Page Heading</label>
+        <input type="text" name="title" class="form-control" value="<%= admission.title %>" required>
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-semibold">Subtitle</label>
+        <input type="text" name="subtitle" class="form-control" value="<%= admission.subtitle %>">
+      </div>
+    </div>
+
+    <h5 class="fw-bold mb-3">Top 4 KPI Cards</h5>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Total Registrations</label>
+        <input type="number" name="totalRegistrations" min="0" class="form-control mb-1" value="<%= admission.totalRegistrations %>">
+        <input type="text" name="regLabel" class="form-control form-control-sm" value="<%= admission.regLabel %>">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Duplicate / Incorrect</label>
+        <input type="number" name="duplicateRegistrations" min="0" class="form-control mb-1" value="<%= admission.duplicateRegistrations %>">
+        <input type="text" name="dupLabel" class="form-control form-control-sm" value="<%= admission.dupLabel %>">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Valid Registrations</label>
+        <input type="number" name="validRegistrations" min="0" class="form-control mb-1" value="<%= admission.validRegistrations %>">
+        <input type="text" name="validLabel" class="form-control form-control-sm" value="<%= admission.validLabel %>">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-semibold">Candidates Appeared</label>
+        <input type="number" name="candidatesAppeared" min="0" class="form-control mb-1" value="<%= admission.candidatesAppeared %>">
+        <input type="text" name="appearedLabel" class="form-control form-control-sm" value="<%= admission.appearedLabel %>">
+      </div>
+    </div>
+
+    <h5 class="fw-bold mb-3">6-Step Selection &amp; Admission Flow</h5>
+    <div class="row g-2 mb-4">
+      <% const stepsList = (admission.steps && admission.steps.length) ? admission.steps : []; %>
+      <% for (let i = 0; i < 6; i++) {
+           const st = stepsList[i] || { num: String(i + 1).padStart(2, '0'), title: '', subtitle: '', color: ['#2563eb','#b91c1c','#0f766e','#d97706','#15803d','#0f172a'][i] };
+      %>
+        <div class="col-2 col-md-1">
+          <input type="text" name="stepNum" class="form-control form-control-sm text-center" value="<%= st.num %>">
+        </div>
+        <div class="col-5 col-md-4">
+          <input type="text" name="stepTitle" class="form-control form-control-sm" value="<%= st.title %>" placeholder="Step Title">
+        </div>
+        <div class="col-5 col-md-5">
+          <input type="text" name="stepSubtitle" class="form-control form-control-sm" value="<%= st.subtitle %>" placeholder="Short note">
+        </div>
+        <div class="col-12 col-md-2">
+          <input type="color" name="stepColor" class="form-control form-control-color form-control-sm w-100" value="<%= st.color || '#2563eb' %>">
+        </div>
+      <% } %>
+    </div>
+
+    <h5 class="fw-bold mb-3">Bottom Cards &amp; Summary Line</h5>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Exam Centres Count</label>
+        <input type="number" name="examCentres" min="0" class="form-control mb-1" value="<%= admission.examCentres %>">
+        <input type="text" name="examReachLabel" class="form-control form-control-sm" value="<%= admission.examReachLabel %>">
+      </div>
+      <div class="col-md-8">
+        <label class="form-label small fw-semibold">Admission Process Headline</label>
+        <input type="text" name="processHeadline" class="form-control mb-1" value="<%= admission.processHeadline %>">
+        <input type="text" name="processSubtitle" class="form-control form-control-sm" value="<%= admission.processSubtitle %>" placeholder="e.g. Classes for the new Batch commenced from ...">
+      </div>
+      <div class="col-12">
+        <label class="form-label small fw-semibold">Bottom Summary Strip</label>
+        <input type="text" name="summaryText" class="form-control" value="<%= admission.summaryText %>" placeholder="e.g. 2,843 registrations → validation → 2,196 valid candidates → entrance exam at 9 centres → merit list → counselling">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-success px-4 fw-semibold">Save Admission Process</button>
+  </form>
+</div>
+
+<%- include("../partials/footer") %>
