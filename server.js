@@ -229,9 +229,9 @@ app.get("/", async (_req, res) => {
       heroSlides,
       centres,
       totals: {
-        students: Math.max(totalStudentsLive, findStat("aspirant") || 250),
-        achievements: Math.max(totalAchievements, findStat("selected") || 21),
-        mentors: Math.max(totalStaff, findStat("mentor") || 10)
+        students: totalStudentsLive,
+        achievements: totalAchievements > 0 ? totalAchievements : (findStat("selected") || 0),
+        mentors: totalStaff > 0 ? totalStaff : (findStat("mentor") || 0)
       },
       admission: {
         totalRegistrations: admDoc ? admDoc.totalRegistrations : 2843,
@@ -252,8 +252,30 @@ app.get("/", async (_req, res) => {
 
 ["/bhoramdev", "/maniyari", "/korba"].forEach((routePath) => {
   app.get(routePath, async (req, res) => {
-    const notices = await Notice.find(req.projectFilter).sort({ createdAt: -1 });
-    const homeContent = await getOrDefaultHomeContent((req.projectFilter && req.projectFilter.project) || req.projectSlug || "bhoramdev");
+  const projectSlug = (req.projectFilter && req.projectFilter.project) || req.projectSlug || "bhoramdev";
+  const [notices, homeContent, liveStudents, liveAchievements, liveStaff] = await Promise.all([
+    Notice.find(req.projectFilter).sort({ createdAt: -1 }),
+    getOrDefaultHomeContent(projectSlug),
+    Student.countDocuments(req.projectFilter),
+    Achievement.countDocuments(req.projectFilter),
+    Staff.countDocuments({ ...req.projectFilter, status: "Active" })
+    ]);
+    // Sync KPI stats with real live DB counts (Community Outreach stays editable)
+    if (homeContent && Array.isArray(homeContent.stats)) {
+      homeContent.stats = homeContent.stats.map((st) => {
+        const lbl = String(st.label || "").toLowerCase();
+        if (lbl.includes("aspirant") || lbl.includes("student mentored") || lbl.includes("enrolled")) {
+          return { ...st, target: liveStudents };
+        }
+        if (lbl.includes("selected") && liveAchievements > 0) {
+          return { ...st, target: liveAchievements };
+        }
+        if (lbl.includes("mentor") && liveStaff > 0) {
+          return { ...st, target: liveStaff };
+        }
+        return st;
+        });
+    }
     res.render("index", { notices, homeContent });
   });
 });
