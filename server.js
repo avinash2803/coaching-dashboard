@@ -227,6 +227,11 @@ app.get("/", async (_req, res) => {
 
     const hubData = {
       heroSlides,
+      currentYear: (() => {
+        const now = new Date();
+        const startYr = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+        return `${startYr}-${String(startYr + 1).slice(-2)}`;
+      })(),
       centres,
       totals: {
         students: totalStudentsLive,
