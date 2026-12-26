@@ -34,6 +34,7 @@ import projectContext from "./middleware/projectContext.js";
 import homeContentRoutes, { getOrDefaultHomeContent } from "./routes/homeContent.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
 import backupRoutes from "./routes/backupRoutes.js";
+import admissionRoutes from "./routes/admissionRoutes.js";
 
 const app = express();
 
@@ -123,6 +124,7 @@ app.use("/", staffRoutes);
 app.use("/", homeContentRoutes);;
 app.use("/", feedbackRoutes);
 app.use("/", backupRoutes);
+app.use("/", admissionRoutes);
 app.use("/api/excel", excelUpload);
 app.use("/", successRoutes);
 app.use("/admin", syllabusRoutes);
