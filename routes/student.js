@@ -6,10 +6,7 @@ import { isValidProject, buildProjectFilter } from "../config/projects.js";
 const router = express.Router();
 
 function getReadCentreFilter(req) {
-  const rawCentre = String(req.query.centre || "").toLowerCase();
-  if (rawCentre === "all") return {};
-  if (isValidProject(rawCentre)) return buildProjectFilter(rawCentre);
-  return req.projectFilter;
+  return req.viewCentreFilter || req.projectFilter;
 }
 
 /* ✅ IMPORT JSON (NEW – ADD THIS) */

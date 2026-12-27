@@ -103,10 +103,9 @@ today.getMonth() >= 5
 const selectedYear =
 req.query.year || req.selectedYear || "2025-26";
 
-const rawCentre = String(req.query.centre || "").toLowerCase();
-const isAllCentres = rawCentre === "all";
-const selectedCentre = isAllCentres ? "all" : (isValidProject(rawCentre) ? rawCentre : req.projectSlug);
-const centreFilter = isAllCentres ? {} : buildProjectFilter(selectedCentre);
+const isAllCentres = Boolean(req.isAllCentres);
+const selectedCentre = isAllCentres ? "all" : req.projectSlug;
+const centreFilter = isAllCentres ? {} : req.projectFilter;
 
 
     const attendanceSummary =
