@@ -4,6 +4,7 @@ import Achievement from "../models/achievement.js";
 import Student from "../models/student.js";
 import Dashboardstats from "../models/dashboardstats.js";
 import adminAuth from "../middleware/adminAuth.js";
+import { isValidProject, buildProjectFilter } from "../config/projects.js";
 
 function buildEmploymentSummary(achievements) {
 
@@ -139,13 +140,17 @@ router.post("/add", adminAuth, async (req, res) => {
 router.get("/manage", async (req, res) => {
   try {
     const year = req.query.year || req.selectedYear || "2025-26";
+    const rawCentre = String(req.query.centre || "").toLowerCase();
+    const isAllCentres = rawCentre === "all";
+    const selectedCentre = isAllCentres ? "all" : (isValidProject(rawCentre) ? rawCentre : req.projectSlug);
+    const centreFilter = isAllCentres ? {} : buildProjectFilter(selectedCentre);
 
     // ================= ACHIEVEMENTS =================
 
     const rawAchievements =
       year === "all"
-        ? await Achievement.find(req.projectFilter).populate("studentId").lean()
-        : await Achievement.find({ ...req.projectFilter, year }).populate("studentId").lean();
+        ? await Achievement.find(centreFilter).populate("studentId").lean()
+        : await Achievement.find({ ...centreFilter, year }).populate("studentId").lean();
 
     const studentMap = {};
 
@@ -194,19 +199,19 @@ router.get("/manage", async (req, res) => {
 
     if (year === "all") {
 
-        stats = await Dashboardstats.findOne({ ...req.projectFilter, year: "2025-26" }).lean() || {};
+        stats = await Dashboardstats.findOne({ ...centreFilter, year: "2025-26" }).lean() || {};
 
     } else {
 
-        stats = await Dashboardstats.findOne({ ...req.projectFilter, year }).lean() || {};
+        stats = await Dashboardstats.findOne({ ...centreFilter, year }).lean() || {};
 
     }
 
     // Count students directly from Student collection
     const totalStudents =
         year === "all"
-            ? await Student.countDocuments(req.projectFilter)
-            : await Student.countDocuments({ ...req.projectFilter, year });
+            ? await Student.countDocuments(centreFilter)
+            : await Student.countDocuments({ ...centreFilter, year });
 
     // Make sure stats.students exists
     stats.students = stats.students || {};
@@ -225,7 +230,9 @@ router.get("/manage", async (req, res) => {
       achievements,
       stats,
       employmentSummary,
-      qualificationSummary
+      qualificationSummary,
+      selectedCentre,
+      isAllCentres
     });
 
   } catch (err) {
