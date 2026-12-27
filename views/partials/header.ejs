@@ -27,10 +27,10 @@
       <div style="padding:8px 10px 10px;background:#f8fafc;border-radius:10px;margin:4px 4px 8px;border:1px solid #e2e8f0;">
         <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#64748b;letter-spacing:0.5px;margin-bottom:6px;">Select Centre</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-          <a href="/" style="text-decoration:none;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;display:inline-block;">All Centres</a>
+          <a href="/" style="text-decoration:none;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid <%= (typeof isHubPage !== 'undefined' && isHubPage) ? '#0d6efd' : '#cbd5e1' %>;background:<%= (typeof isHubPage !== 'undefined' && isHubPage) ? '#0d6efd' : '#ffffff' %>;color:<%= (typeof isHubPage !== 'undefined' && isHubPage) ? '#fff' : '#0f172a' %>;display:inline-block;">All Centres</a>
           <% projects.forEach(function(p) { %>
             <a href="/<%= p.slug %><%= (typeof selectedYear !== 'undefined' && selectedYear) ? '?year=' + encodeURIComponent(selectedYear) : '' %>"
-               style="text-decoration:none;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid <%= (currentProjectSlug === p.slug) ? '#0d6efd' : '#cbd5e1' %>;background:<%= (currentProjectSlug === p.slug) ? '#0d6efd' : '#ffffff' %>;color:<%= (currentProjectSlug === p.slug) ? '#ffffff' : '#1e293b' %>;display:inline-block;">
+               style="text-decoration:none;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid <%= (!(typeof isHubPage !== 'undefined' && isHubPage) && currentProjectSlug === p.slug) ? '#0d6efd' : '#cbd5e1' %>;background:<%= (!(typeof isHubPage !== 'undefined' && isHubPage) && currentProjectSlug === p.slug) ? '#0d6efd' : '#ffffff' %>;color:<%= (!(typeof isHubPage !== 'undefined' && isHubPage) && currentProjectSlug === p.slug) ? '#ffffff' : '#1e293b' %>;display:inline-block;">
               <%= p.tabLabel %>
             </a>
           <% }); %>
@@ -86,7 +86,9 @@
  <div class="center">
   <div class="program-name">
     <span class="program-full">BALCO Connect Coaching Program</span>
-    <% if (typeof currentProject !== 'undefined' && currentProject) { %>
+    <% if (typeof isHubPage !== 'undefined' && isHubPage) { %>
+      <div class="active-project-subtitle" style="font-size:0.8rem;opacity:0.9;font-weight:500;margin-top:2px;">All Centres &bull; Combined Overview</div>
+    <% } else if (typeof currentProject !== 'undefined' && currentProject) { %>
       <div class="active-project-subtitle" style="font-size:0.8rem;opacity:0.9;font-weight:500;margin-top:2px;"><%= currentProject.name %></div>
     <% } %>
   </div>
