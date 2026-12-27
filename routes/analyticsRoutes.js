@@ -4,6 +4,7 @@ from "../models/analytics.js";
 import Student from "../models/student.js";
 import { calculateAttendanceForYear } from "../utils/attendanceCalculator.js";
 import Achievement from "../models/achievement.js";
+import { isValidProject, buildProjectFilter } from "../config/projects.js";
 const router = express.Router();
 
 function isEligible(student, month) {
@@ -102,9 +103,14 @@ today.getMonth() >= 5
 const selectedYear =
 req.query.year || req.selectedYear || "2025-26";
 
+const rawCentre = String(req.query.centre || "").toLowerCase();
+const isAllCentres = rawCentre === "all";
+const selectedCentre = isAllCentres ? "all" : (isValidProject(rawCentre) ? rawCentre : req.projectSlug);
+const centreFilter = isAllCentres ? {} : buildProjectFilter(selectedCentre);
+
 
     const attendanceSummary =
-        await calculateAttendanceForYear(selectedYear, req.projectFilter);
+        await calculateAttendanceForYear(selectedYear, centreFilter);
 
     const cgpscResult = attendanceSummary.batches.CGPSC;
     const vyapamResult = attendanceSummary.batches.VYAPAM;
@@ -113,7 +119,7 @@ req.query.year || req.selectedYear || "2025-26";
     const vyapamAttendance = vyapamResult.monthlyAverage;
     const averageAttendance = attendanceSummary.overallAverage ?? 0;
 
-const testFilter = { ...req.projectFilter };
+const testFilter = { ...centreFilter };
 
 const isAllYears =
   !selectedYear ||
@@ -293,7 +299,7 @@ const totalTests =
 totalClassTests +
 totalMockTests +
 totalMainsTests;
-if (selectedYear && selectedYear.toLowerCase() !== "all") {
+if (!isAllCentres && selectedYear && selectedYear.toLowerCase() !== "all") {
 
     console.log("===== UPDATE START =====");
 console.log("selectedYear =", selectedYear);
@@ -321,8 +327,8 @@ console.log("===== UPDATE END =====");
 }
 const achievementFilter =
   selectedYear && selectedYear.toLowerCase() !== "all"
-    ? { ...req.projectFilter, year: selectedYear }
-    : req.projectFilter;
+    ? { ...centreFilter, year: selectedYear }
+    : centreFilter;
 
 const achievementRecords = await Achievement.find(
   achievementFilter
@@ -347,7 +353,7 @@ if(
 ){
 
   const allAnalytics =
-  await Analytics.find(req.projectFilter);
+  await Analytics.find(centreFilter);
 
  analyticsData = {
 
@@ -398,15 +404,30 @@ if(
 
   const yearStudents =
     await Student.find({
-      ...req.projectFilter,
+      ...centreFilter,
       year: selectedYear
     });
 
-  const existingAnalytics =
-    await Analytics.findOne({
-      ...req.projectFilter,
+  let existingAnalytics = {};
+  let hybridStudents = 0;
+
+  if (isAllCentres) {
+    const existingAnalyticsDocs = await Analytics.find({
+      ...centreFilter,
       year: selectedYear
-    }) || {};
+    }).lean();
+    hybridStudents = existingAnalyticsDocs.reduce(
+      (sum, item) => sum + (item.hybridStudents || 0),
+      0
+    );
+  } else {
+    existingAnalytics =
+      await Analytics.findOne({
+        ...centreFilter,
+        year: selectedYear
+      }) || {};
+    hybridStudents = existingAnalytics.hybridStudents || 0;
+  }
 
   analyticsData = {
 
@@ -430,8 +451,7 @@ if(
     qualifiedStudents,
 
     // Keep existing Hybrid Learning value unchanged
-    hybridStudents:
-      existingAnalytics.hybridStudents || 0
+    hybridStudents
 
   };
 }
@@ -492,7 +512,11 @@ vyapamMockTests,
 
   analyticsData,
 
-  selectedYear
+  selectedYear,
+
+  selectedCentre,
+
+  isAllCentres
 });
 
 
