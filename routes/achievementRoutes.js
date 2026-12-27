@@ -140,10 +140,9 @@ router.post("/add", adminAuth, async (req, res) => {
 router.get("/manage", async (req, res) => {
   try {
     const year = req.query.year || req.selectedYear || "2025-26";
-    const rawCentre = String(req.query.centre || "").toLowerCase();
-    const isAllCentres = rawCentre === "all";
-    const selectedCentre = isAllCentres ? "all" : (isValidProject(rawCentre) ? rawCentre : req.projectSlug);
-    const centreFilter = isAllCentres ? {} : buildProjectFilter(selectedCentre);
+   const isAllCentres = Boolean(req.isAllCentres);
+const selectedCentre = isAllCentres ? "all" : req.projectSlug;
+const centreFilter = isAllCentres ? {} : req.projectFilter;
 
     // ================= ACHIEVEMENTS =================
 
