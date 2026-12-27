@@ -25,6 +25,20 @@
 
 </div>
 
+<!-- CENTRE FILTER PILLS -->
+<div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:16px 0 8px;">
+  <a href="?centre=all&year=<%= year %>"
+     style="padding:6px 14px; border-radius:999px; text-decoration:none; font-size:13px; font-weight:600; border:1px solid <%= selectedCentre === 'all' ? '#0d6efd' : '#cbd5e1' %>; background:<%= selectedCentre === 'all' ? '#0d6efd' : '#ffffff' %>; color:<%= selectedCentre === 'all' ? '#ffffff' : '#334155' %>;">
+    All Centres
+  </a>
+  <% (projects || []).forEach(p => { %>
+    <a href="?centre=<%= p.slug %>&year=<%= year %>"
+       style="padding:6px 14px; border-radius:999px; text-decoration:none; font-size:13px; font-weight:600; border:1px solid <%= selectedCentre === p.slug ? '#0d6efd' : '#cbd5e1' %>; background:<%= selectedCentre === p.slug ? '#0d6efd' : '#ffffff' %>; color:<%= selectedCentre === p.slug ? '#ffffff' : '#334155' %>;">
+      <%= p.shortName || p.name %>
+    </a>
+  <% }); %>
+</div>
+
 <div class="overview-header">
 
   <div class="overview-title">
