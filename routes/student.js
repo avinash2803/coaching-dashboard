@@ -1,8 +1,16 @@
 import express from "express";
 import Student from "../models/student.js";
 import adminAuth from "../middleware/adminAuth.js";
+import { isValidProject, buildProjectFilter } from "../config/projects.js";
 
 const router = express.Router();
+
+function getReadCentreFilter(req) {
+  const rawCentre = String(req.query.centre || "").toLowerCase();
+  if (rawCentre === "all") return {};
+  if (isValidProject(rawCentre)) return buildProjectFilter(rawCentre);
+  return req.projectFilter;
+}
 
 /* ✅ IMPORT JSON (NEW – ADD THIS) */
 router.post("/import", adminAuth, async (req, res) => {
@@ -57,7 +65,7 @@ router.get("/year/:year", async (req, res) => {
     // admin login → return all students for that year
     const { course } = req.query;
 
-let filter = { ...req.projectFilter, year };
+let filter = { ...getReadCentreFilter(req), year };
 
 if (course) {
   filter.course = course;
@@ -77,9 +85,10 @@ const students = await Student.find(filter).sort({ roll: 1 });
 /* READ ALL + SEARCH */
 router.get("/", async (req, res) => {
   const { q } = req.query;
+  const centreFilter = getReadCentreFilter(req);
   const filter = q
-    ? { $and: [req.projectFilter, { name: { $regex: q, $options: "i" } }] }
-    : req.projectFilter;
+    ? { $and: [centreFilter, { name: { $regex: q, $options: "i" } }] }
+    : centreFilter;
 
   const students = await Student.find(filter).sort({ roll: 1 });
   res.json(students);
