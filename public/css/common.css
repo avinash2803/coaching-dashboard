@@ -594,3 +594,50 @@ html, body {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+@media (max-width: 768px) {
+  .top-bar,
+  .top-bar.scrolled {
+    height: auto;
+    min-height: 54px;
+    padding: 6px 10px 8px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .top-bar .left {
+    order: 1;
+  }
+  .top-bar .right {
+    order: 2;
+  }
+  .top-bar .right img {
+    height: 24px;
+  }
+  .top-bar .center {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+    padding-top: 2px;
+  }
+  .program-name {
+    font-size: 13px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    text-align: center;
+    width: 100%;
+  }
+  .active-project-subtitle {
+    font-size: 11px !important;
+    margin-top: 1px !important;
+    white-space: normal;
+  }
+  body {
+    padding-top: 86px;
+  }
+}
